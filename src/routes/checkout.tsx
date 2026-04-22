@@ -1,6 +1,6 @@
-import { createFileRoute, useNavigate, redirect } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { Phone, Upload, Check } from "lucide-react";
+import { Phone, Upload, Check, Truck, Wallet } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,12 +14,9 @@ import { toast } from "sonner";
 const VODAFONE_CASH = "01070873294";
 const WHATSAPP_NUMBER = "201278110854";
 
+type PaymentMethod = "vodafone" | "cod";
+
 export const Route = createFileRoute("/checkout")({
-  beforeLoad: ({ location }) => {
-    if (typeof window !== "undefined") {
-      // client-only check; auth handled in component
-    }
-  },
   component: CheckoutPage,
 });
 
@@ -31,6 +28,7 @@ function CheckoutPage() {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("vodafone");
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
   const [paid, setPaid] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -44,7 +42,7 @@ function CheckoutPage() {
 
   if (items.length === 0) {
     return (
-      <div className="container mx-auto px-4 py-10 text-center">
+      <div className="container mx-auto px-4 py-10 text-center animate-fade-in">
         <p className="text-muted-foreground">السلة فارغة</p>
         <Button onClick={() => navigate({ to: "/" })} className="mt-4">العودة للتسوق</Button>
       </div>
@@ -54,10 +52,18 @@ function CheckoutPage() {
   const vodafoneTel = `tel:*9*7*${VODAFONE_CASH}*${total.toFixed(2)}#`;
 
   const buildWhatsAppMessage = () => {
-    const itemsList = items.map((i) => `• ${i.name} × ${i.quantity} = ${(i.price * i.quantity).toFixed(2)} ج.م`).join("\n");
-    return `السلام عليكم بشمهندس عمرو 🌟
+    const itemsList = items
+      .map((i) => `• ${i.name} × ${i.quantity} = ${(i.price * i.quantity).toFixed(2)} ج.م`)
+      .join("\n");
+
+    const paymentLine =
+      paymentMethod === "vodafone"
+        ? "✅ تم الدفع عبر فودافون كاش وتم رفع إيصال الدفع."
+        : "💵 طريقة الدفع: *الدفع عند الاستلام (كاش)*";
+
+    return `السلام عليكم ورحمة الله وبركاته بشمهندس عمرو 🌟
 معاك الزبون: ${name}
-دا طلب جديد من سوبر ماركت خير زمان وقمت بالدفع عبر فودافون كاش بالفعل.
+دا طلب جديد من سوبر ماركت خير زمان 🛒
 
 📋 *تفاصيل الطلب:*
 👤 الاسم: ${name}
@@ -68,9 +74,10 @@ function CheckoutPage() {
 ${itemsList}
 
 💰 *الإجمالي: ${total.toFixed(2)} ج.م*
-✅ تم الدفع عبر فودافون كاش وتم رفع إيصال الدفع.
+${paymentLine}
 
-من فضلك ابعتلي *الموقع (Location)* على نفس المحادثة لتأكيد الطلب وبدء التوصيل في أسرع وقت. شكراً لحضرتك 🙏`;
+من فضلك ابعتلي *الموقع (Location)* على نفس المحادثة لتأكيد الطلب وبدء التوصيل في أسرع وقت.
+شكراً لحضرتك على ثقتك في سوبر ماركت خير زمان 🙏❤️`;
   };
 
   const handlePaid = () => {
@@ -82,21 +89,26 @@ ${itemsList}
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !phone.trim() || !address.trim()) return toast.error("املأ جميع البيانات");
-    if (!paid) return toast.error("يجب الدفع أولاً عبر فودافون كاش");
-    if (!receiptFile) return toast.error("يجب رفع صورة إيصال الدفع لإتمام الطلب");
+    if (paymentMethod === "vodafone") {
+      if (!paid) return toast.error("يجب الدفع أولاً عبر فودافون كاش");
+      if (!receiptFile) return toast.error("يجب رفع صورة إيصال الدفع لإتمام الطلب");
+    }
     if (!user) return toast.error("يجب تسجيل الدخول");
 
     setSubmitting(true);
     try {
-      // Upload receipt
-      const ext = receiptFile.name.split(".").pop() || "jpg";
-      const filename = `${user.id}/${Date.now()}.${ext}`;
-      const { error: upErr } = await supabase.storage.from("receipts").upload(filename, receiptFile);
-      if (upErr) throw upErr;
-      const { data: urlData } = supabase.storage.from("receipts").getPublicUrl(filename);
-      const receipt_url = urlData.publicUrl;
+      let receipt_url = "";
+      if (paymentMethod === "vodafone" && receiptFile) {
+        const ext = receiptFile.name.split(".").pop() || "jpg";
+        const filename = `${user.id}/${Date.now()}.${ext}`;
+        const { error: upErr } = await supabase.storage.from("receipts").upload(filename, receiptFile);
+        if (upErr) throw upErr;
+        const { data: urlData } = supabase.storage.from("receipts").getPublicUrl(filename);
+        receipt_url = urlData.publicUrl;
+      } else {
+        receipt_url = "CASH_ON_DELIVERY";
+      }
 
-      // Save order
       const { error: dbErr } = await supabase.from("orders").insert({
         user_id: user.id,
         customer_name: name.trim(),
@@ -109,7 +121,6 @@ ${itemsList}
       });
       if (dbErr) throw dbErr;
 
-      // Open WhatsApp
       const msg = encodeURIComponent(buildWhatsAppMessage());
       const waUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`;
 
@@ -126,12 +137,12 @@ ${itemsList}
   };
 
   return (
-    <div className="container mx-auto px-4 py-6">
+    <div className="container mx-auto px-4 py-6 animate-fade-in">
       <h1 className="mb-4 text-2xl font-bold text-foreground">إتمام الطلب</h1>
 
       <form onSubmit={handleSubmit} className="grid gap-6 lg:grid-cols-[1fr_340px]">
         <div className="space-y-4">
-          <Card className="p-5">
+          <Card className="p-5 transition-all hover:shadow-[var(--shadow-soft)]">
             <h3 className="mb-3 font-bold">بيانات التوصيل</h3>
             <div className="space-y-3">
               <div>
@@ -149,50 +160,108 @@ ${itemsList}
             </div>
           </Card>
 
-          <Card className="p-5">
-            <h3 className="mb-1 font-bold">الدفع عبر فودافون كاش</h3>
-            <p className="mb-3 text-xs text-muted-foreground">
-              رقم فودافون كاش: <span dir="ltr" className="font-bold">{VODAFONE_CASH}</span>
-            </p>
-            <Button type="button" onClick={handlePaid} variant={paid ? "outline" : "default"} className="w-full gap-2">
-              <Phone className="h-4 w-4" />
-              {paid ? "✓ تم فتح الدفع - ادفع المبلغ" : `ادفع ${total.toFixed(2)} ج.م الآن`}
-            </Button>
+          <Card className="p-5 transition-all hover:shadow-[var(--shadow-soft)]">
+            <h3 className="mb-3 font-bold">طريقة الدفع</h3>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setPaymentMethod("vodafone");
+                  setReceiptFile(null);
+                  setPaid(false);
+                }}
+                className={`group flex flex-col items-center gap-2 rounded-xl border-2 p-4 transition-all ${
+                  paymentMethod === "vodafone"
+                    ? "border-primary bg-primary/5 shadow-[var(--shadow-soft)]"
+                    : "border-border hover:border-primary/50"
+                }`}
+              >
+                <Wallet className={`h-8 w-8 transition-transform group-hover:scale-110 ${paymentMethod === "vodafone" ? "text-primary" : "text-muted-foreground"}`} />
+                <span className="font-bold">فودافون كاش</span>
+                <span className="text-xs text-muted-foreground">دفع فوري + رفع إيصال</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setPaymentMethod("cod");
+                  setReceiptFile(null);
+                  setPaid(false);
+                }}
+                className={`group flex flex-col items-center gap-2 rounded-xl border-2 p-4 transition-all ${
+                  paymentMethod === "cod"
+                    ? "border-accent bg-accent/10 shadow-[var(--shadow-soft)]"
+                    : "border-border hover:border-accent/50"
+                }`}
+              >
+                <Truck className={`h-8 w-8 transition-transform group-hover:scale-110 ${paymentMethod === "cod" ? "text-accent" : "text-muted-foreground"}`} />
+                <span className="font-bold">الدفع عند الاستلام</span>
+                <span className="text-xs text-muted-foreground">ادفع كاش للموزع</span>
+              </button>
+            </div>
           </Card>
 
-          <Card className={`p-5 ${!paid ? "opacity-60" : ""}`}>
-            <h3 className="mb-1 font-bold">رفع إيصال الدفع *</h3>
-            <p className="mb-3 text-xs text-destructive font-semibold">
-              ⚠️ إجباري: يجب الدفع أولاً ثم رفع صورة الإيصال لإتمام الطلب
-            </p>
-            <label
-              className={`flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-border bg-muted/40 p-6 ${paid ? "cursor-pointer hover:bg-muted" : "cursor-not-allowed"}`}
-            >
-              {receiptFile ? (
-                <>
-                  <Check className="h-8 w-8 text-success" />
-                  <span className="mt-2 text-sm font-medium text-foreground">{receiptFile.name}</span>
-                </>
-              ) : (
-                <>
-                  <Upload className="h-8 w-8 text-muted-foreground" />
-                  <span className="mt-2 text-sm text-muted-foreground">اضغط لاختيار صورة الإيصال</span>
-                </>
-              )}
-              <input
-                type="file"
-                accept="image/*"
-                disabled={!paid}
-                className="hidden"
-                onChange={(e) => setReceiptFile(e.target.files?.[0] ?? null)}
-              />
-            </label>
-          </Card>
+          {paymentMethod === "vodafone" && (
+            <>
+              <Card className="p-5 animate-fade-in">
+                <h3 className="mb-1 font-bold">الدفع عبر فودافون كاش</h3>
+                <p className="mb-3 text-xs text-muted-foreground">
+                  رقم فودافون كاش: <span dir="ltr" className="font-bold">{VODAFONE_CASH}</span>
+                </p>
+                <Button type="button" onClick={handlePaid} variant={paid ? "outline" : "default"} className="w-full gap-2">
+                  <Phone className="h-4 w-4" />
+                  {paid ? "✓ تم فتح الدفع - ادفع المبلغ" : `ادفع ${total.toFixed(2)} ج.م الآن`}
+                </Button>
+              </Card>
+
+              <Card className={`p-5 animate-fade-in ${!paid ? "opacity-60" : ""}`}>
+                <h3 className="mb-1 font-bold">رفع إيصال الدفع *</h3>
+                <p className="mb-3 text-xs text-destructive font-semibold">
+                  ⚠️ إجباري: يجب الدفع أولاً ثم رفع صورة الإيصال لإتمام الطلب
+                </p>
+                <label
+                  className={`flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-border bg-muted/40 p-6 transition-all ${paid ? "cursor-pointer hover:bg-muted hover:border-primary" : "cursor-not-allowed"}`}
+                >
+                  {receiptFile ? (
+                    <>
+                      <Check className="h-8 w-8 text-success animate-scale-in" />
+                      <span className="mt-2 text-sm font-medium text-foreground">{receiptFile.name}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Upload className="h-8 w-8 text-muted-foreground" />
+                      <span className="mt-2 text-sm text-muted-foreground">اضغط لاختيار صورة الإيصال</span>
+                    </>
+                  )}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    disabled={!paid}
+                    className="hidden"
+                    onChange={(e) => setReceiptFile(e.target.files?.[0] ?? null)}
+                  />
+                </label>
+              </Card>
+            </>
+          )}
+
+          {paymentMethod === "cod" && (
+            <Card className="p-5 animate-fade-in border-accent/30 bg-accent/5">
+              <div className="flex items-start gap-3">
+                <Truck className="h-6 w-6 text-accent flex-shrink-0 mt-1" />
+                <div>
+                  <h3 className="font-bold mb-1">الدفع عند الاستلام</h3>
+                  <p className="text-sm text-muted-foreground">
+                    سيتم تحضير طلبك وتوصيله إليك. ادفع المبلغ <span className="font-bold text-foreground">{total.toFixed(2)} ج.م</span> كاش للموزع عند الاستلام.
+                  </p>
+                </div>
+              </div>
+            </Card>
+          )}
         </div>
 
-        <Card className="h-fit p-5">
+        <Card className="h-fit p-5 sticky top-20 transition-all hover:shadow-[var(--shadow-soft)]">
           <h3 className="mb-3 font-bold">ملخص الطلب</h3>
-          <div className="space-y-1.5 text-sm">
+          <div className="space-y-1.5 text-sm max-h-60 overflow-y-auto">
             {items.map((i) => (
               <div key={i.id} className="flex justify-between text-muted-foreground">
                 <span className="line-clamp-1">{i.name} × {i.quantity}</span>
@@ -207,8 +276,11 @@ ${itemsList}
           <Button
             type="submit"
             size="lg"
-            className="mt-4 w-full"
-            disabled={submitting || !paid || !receiptFile}
+            className="mt-4 w-full transition-transform hover:scale-[1.02]"
+            disabled={
+              submitting ||
+              (paymentMethod === "vodafone" && (!paid || !receiptFile))
+            }
           >
             {submitting ? "جاري الإرسال..." : "تأكيد الطلب وإرسال على واتساب"}
           </Button>

@@ -2,13 +2,14 @@ import { Phone, MessageCircle, MapPin, Facebook, Smartphone } from "lucide-react
 
 export function Footer() {
   return (
-    <footer className="mt-16 border-t border-border bg-card">
+    <footer className="mt-16 border-t border-border bg-gradient-to-b from-card to-muted/40">
       <div className="container mx-auto px-4 py-8">
         <div className="grid gap-6 md:grid-cols-2">
           <div>
-            <h3 className="mb-3 text-lg font-bold text-foreground">سوبر ماركت خير زمان</h3>
+            <h3 className="mb-3 text-lg font-bold text-foreground">🛒 سوبر ماركت خير زمان</h3>
             <p className="text-sm text-muted-foreground">إدارة: سامح الليثي</p>
-            <p className="mt-2 text-sm text-muted-foreground">كل ما تحتاجه يصلك بسرعة وأمان</p>
+            <p className="mt-2 text-sm font-medium text-primary">"من قلب القرية إلى بيتك — جودة بسعر زمان"</p>
+            <p className="mt-2 text-xs text-muted-foreground">كل ما تحتاجه يصلك بسرعة وأمان</p>
           </div>
 
           <div className="space-y-2.5 text-sm">
