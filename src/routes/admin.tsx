@@ -188,7 +188,7 @@ function OrdersAdmin() {
 
   useEffect(() => {
     supabase.from("orders").select("*").order("created_at", { ascending: false })
-      .then(({ data }) => setOrders((data ?? []) as Order[]));
+      .then(({ data }) => setOrders((data ?? []) as unknown as Order[]));
   }, []);
 
   const updateStatus = async (id: string, status: string) => {
