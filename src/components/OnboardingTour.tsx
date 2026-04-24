@@ -79,7 +79,7 @@ export function OnboardingTour() {
           fontSize: 14,
           lineHeight: 1.7,
         },
-        buttonNext: {
+        buttonPrimary: {
           borderRadius: 999,
           padding: "8px 18px",
           fontWeight: 700,
