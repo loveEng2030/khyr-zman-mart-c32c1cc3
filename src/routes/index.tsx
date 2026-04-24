@@ -125,7 +125,7 @@ function HomePage() {
       </section>
 
       {/* Products */}
-      <section id="products" className="container mx-auto px-4 py-8">
+      <section id="products" data-tour="catalog" className="container mx-auto px-4 py-8">
         <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2">
             <Star className="h-5 w-5 text-accent fill-accent" />
