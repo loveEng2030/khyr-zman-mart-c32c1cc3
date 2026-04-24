@@ -144,7 +144,9 @@ ${locationLine}
       });
       if (dbErr) throw dbErr;
 
-      const msg = encodeURIComponent(buildWhatsAppMessage());
+      toast.info("جاري تحديد موقعك لإرساله للموزع...");
+      const location = await getLocation();
+      const msg = encodeURIComponent(buildWhatsAppMessage(location));
       const waUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`;
 
       clear();
