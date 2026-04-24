@@ -185,17 +185,21 @@ function HomePage() {
                     <div className="text-base font-bold text-primary">
                       {Number(p.price).toFixed(2)} <span className="text-xs">ج.م</span>
                     </div>
-                    <Button
-                      size="sm"
-                      onClick={() => {
-                        add(p);
-                        toast.success(`تمت إضافة ${p.name}`);
-                      }}
-                      className="h-8 gap-1 px-2.5 transition-transform active:scale-95"
-                    >
-                      <Plus className="h-4 w-4" />
-                      إضافة
-                    </Button>
+                    <motion.div whileTap={{ scale: 0.85 }} whileHover={{ scale: 1.05 }}>
+                      <Button
+                        size="sm"
+                        data-tour={i === 0 ? "add-to-cart" : undefined}
+                        onClick={() => {
+                          add(p);
+                          playPop();
+                          toast.success(`تمت إضافة ${p.name}`);
+                        }}
+                        className="h-8 gap-1 px-2.5"
+                      >
+                        <Plus className="h-4 w-4" />
+                        إضافة
+                      </Button>
+                    </motion.div>
                   </div>
                 </div>
               </Card>
