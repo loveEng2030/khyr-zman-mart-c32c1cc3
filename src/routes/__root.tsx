@@ -5,9 +5,11 @@ import appCss from "../styles.css?url";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { CartProvider } from "@/contexts/CartContext";
+import { SoundProvider } from "@/contexts/SoundContext";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { ChatbotPlaceholder } from "@/components/ChatbotPlaceholder";
+import { OnboardingTour } from "@/components/OnboardingTour";
 
 function NotFoundComponent() {
   return (
@@ -72,17 +74,20 @@ function RootComponent() {
   return (
     <ThemeProvider>
       <AuthProvider>
-        <CartProvider>
-          <div className="flex min-h-screen flex-col">
-            <Header />
-            <main className="flex-1">
-              <Outlet />
-            </main>
-            <Footer />
-            <ChatbotPlaceholder />
-          </div>
-          <Toaster position="top-center" richColors />
-        </CartProvider>
+        <SoundProvider>
+          <CartProvider>
+            <div className="flex min-h-screen flex-col">
+              <Header />
+              <main className="flex-1">
+                <Outlet />
+              </main>
+              <Footer />
+              <ChatbotPlaceholder />
+              <OnboardingTour />
+            </div>
+            <Toaster position="top-center" richColors />
+          </CartProvider>
+        </SoundProvider>
       </AuthProvider>
     </ThemeProvider>
   );

@@ -51,7 +51,24 @@ function CheckoutPage() {
 
   const vodafoneTel = `tel:*9*7*${VODAFONE_CASH}*${total.toFixed(2)}#`;
 
-  const buildWhatsAppMessage = () => {
+  const getLocation = (): Promise<{ lat: number; lng: number } | null> =>
+    new Promise((resolve) => {
+      if (typeof navigator === "undefined" || !navigator.geolocation) return resolve(null);
+      const timer = setTimeout(() => resolve(null), 8000);
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          clearTimeout(timer);
+          resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        },
+        () => {
+          clearTimeout(timer);
+          resolve(null);
+        },
+        { enableHighAccuracy: true, timeout: 7000, maximumAge: 0 },
+      );
+    });
+
+  const buildWhatsAppMessage = (location: { lat: number; lng: number } | null) => {
     const itemsList = items
       .map((i) => `• ${i.name} × ${i.quantity} = ${(i.price * i.quantity).toFixed(2)} ج.م`)
       .join("\n");
@@ -61,6 +78,10 @@ function CheckoutPage() {
         ? "✅ تم الدفع عبر فودافون كاش وتم رفع إيصال الدفع."
         : "💵 طريقة الدفع: *الدفع عند الاستلام (كاش)*";
 
+    const locationLine = location
+      ? `📍 *موقعي على الخريطة:* https://www.google.com/maps?q=${location.lat},${location.lng}`
+      : "📍 *الموقع:* لم أتمكن من إرسال موقعي تلقائياً، سأرسله يدوياً.";
+
     return `السلام عليكم ورحمة الله وبركاته بشمهندس عمرو 🌟
 معاك الزبون: ${name}
 دا طلب جديد من سوبر ماركت خير زمان 🛒
@@ -68,7 +89,7 @@ function CheckoutPage() {
 📋 *تفاصيل الطلب:*
 👤 الاسم: ${name}
 📞 الهاتف: ${phone}
-📍 العنوان: ${address}
+🏠 العنوان: ${address}
 
 🛒 *المنتجات:*
 ${itemsList}
@@ -76,7 +97,9 @@ ${itemsList}
 💰 *الإجمالي: ${total.toFixed(2)} ج.م*
 ${paymentLine}
 
-من فضلك ابعتلي *الموقع (Location)* على نفس المحادثة لتأكيد الطلب وبدء التوصيل في أسرع وقت.
+${locationLine}
+
+من فضلك أكدلي الطلب وابدأ التوصيل في أسرع وقت 🚚
 شكراً لحضرتك على ثقتك في سوبر ماركت خير زمان 🙏❤️`;
   };
 
@@ -121,7 +144,9 @@ ${paymentLine}
       });
       if (dbErr) throw dbErr;
 
-      const msg = encodeURIComponent(buildWhatsAppMessage());
+      toast.info("جاري تحديد موقعك لإرساله للموزع...");
+      const location = await getLocation();
+      const msg = encodeURIComponent(buildWhatsAppMessage(location));
       const waUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`;
 
       clear();

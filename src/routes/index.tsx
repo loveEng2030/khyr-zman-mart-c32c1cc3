@@ -1,11 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
+import { motion } from "framer-motion";
 import { ShoppingCart, Plus, Search, Truck, ShieldCheck, Clock, Star, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useCart, type Product } from "@/contexts/CartContext";
+import { useSoundFx } from "@/contexts/SoundContext";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/")({
@@ -26,6 +28,7 @@ function HomePage() {
   const [search, setSearch] = useState("");
   const [quoteIdx, setQuoteIdx] = useState(0);
   const { add, count } = useCart();
+  const { playPop } = useSoundFx();
 
   useEffect(() => {
     supabase
@@ -122,7 +125,7 @@ function HomePage() {
       </section>
 
       {/* Products */}
-      <section id="products" className="container mx-auto px-4 py-8">
+      <section id="products" data-tour="catalog" className="container mx-auto px-4 py-8">
         <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2">
             <Star className="h-5 w-5 text-accent fill-accent" />
@@ -182,17 +185,21 @@ function HomePage() {
                     <div className="text-base font-bold text-primary">
                       {Number(p.price).toFixed(2)} <span className="text-xs">ج.م</span>
                     </div>
-                    <Button
-                      size="sm"
-                      onClick={() => {
-                        add(p);
-                        toast.success(`تمت إضافة ${p.name}`);
-                      }}
-                      className="h-8 gap-1 px-2.5 transition-transform active:scale-95"
-                    >
-                      <Plus className="h-4 w-4" />
-                      إضافة
-                    </Button>
+                    <motion.div whileTap={{ scale: 0.85 }} whileHover={{ scale: 1.05 }}>
+                      <Button
+                        size="sm"
+                        data-tour={i === 0 ? "add-to-cart" : undefined}
+                        onClick={() => {
+                          add(p);
+                          playPop();
+                          toast.success(`تمت إضافة ${p.name}`);
+                        }}
+                        className="h-8 gap-1 px-2.5"
+                      >
+                        <Plus className="h-4 w-4" />
+                        إضافة
+                      </Button>
+                    </motion.div>
                   </div>
                 </div>
               </Card>
