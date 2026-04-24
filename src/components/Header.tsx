@@ -25,18 +25,33 @@ export function Header() {
         </Link>
 
         <div className="flex items-center gap-1.5">
+          <Button variant="ghost" size="icon" onClick={toggleSound} aria-label={soundOn ? "كتم الصوت" : "تشغيل الصوت"}>
+            {soundOn ? <Volume2 className="h-5 w-5" /> : <VolumeX className="h-5 w-5 text-muted-foreground" />}
+          </Button>
+
           <Button variant="ghost" size="icon" onClick={toggle} aria-label="تبديل الوضع">
             {theme === "light" ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
           </Button>
 
-          <Link to="/cart">
+          <Link to="/cart" data-tour="cart-icon">
             <Button variant="ghost" size="icon" className="relative" aria-label="السلة">
               <ShoppingCart className="h-5 w-5" />
-              {count > 0 && (
-                <Badge className="absolute -top-1 -end-1 h-5 min-w-5 rounded-full bg-accent px-1 text-[10px] text-accent-foreground">
-                  {count}
-                </Badge>
-              )}
+              <AnimatePresence>
+                {count > 0 && (
+                  <motion.span
+                    key={count}
+                    initial={{ scale: 0.4, y: -4, opacity: 0 }}
+                    animate={{ scale: [1.4, 1], y: 0, opacity: 1 }}
+                    exit={{ scale: 0.4, opacity: 0 }}
+                    transition={{ type: "spring", stiffness: 500, damping: 18 }}
+                    className="absolute -top-1 -end-1"
+                  >
+                    <Badge className="h-5 min-w-5 rounded-full bg-accent px-1 text-[10px] text-accent-foreground">
+                      {count}
+                    </Badge>
+                  </motion.span>
+                )}
+              </AnimatePresence>
             </Button>
           </Link>
 
