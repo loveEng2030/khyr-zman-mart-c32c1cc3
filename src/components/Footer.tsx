@@ -1,4 +1,5 @@
 import { Phone, MessageCircle, MapPin, Facebook, Smartphone } from "lucide-react";
+import developerImg from "@/assets/developer.jpg";
 
 export function Footer() {
   return (
@@ -57,8 +58,16 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-6 border-t border-border pt-4 text-center text-xs text-muted-foreground">
-          تم التصميم by بشمهندس عمرو بن فتحي الليثي
+        <div className="mt-6 border-t border-border pt-4 flex flex-col items-center gap-2">
+          <img
+            src={developerImg}
+            alt="بشمهندس عمرو بن فتحي الليثي"
+            loading="lazy"
+            className="h-12 w-12 rounded-full object-cover ring-2 ring-primary/40 shadow-[var(--shadow-soft)]"
+          />
+          <p className="text-xs text-muted-foreground">
+            تم التصميم by <span className="font-semibold text-foreground">بشمهندس عمرو بن فتحي الليثي</span>
+          </p>
         </div>
       </div>
     </footer>
