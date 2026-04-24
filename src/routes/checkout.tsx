@@ -194,7 +194,7 @@ ${locationLine}
             </div>
           </Card>
 
-          <Card className="p-5 transition-all hover:shadow-[var(--shadow-soft)]">
+          <Card data-tour="payment-method" className="p-5 transition-all hover:shadow-[var(--shadow-soft)]">
             <h3 className="mb-3 font-bold">طريقة الدفع</h3>
             <div className="grid gap-3 sm:grid-cols-2">
               <button
@@ -293,7 +293,7 @@ ${locationLine}
           )}
         </div>
 
-        <Card className="h-fit p-5 sticky top-20 transition-all hover:shadow-[var(--shadow-soft)]">
+        <Card data-tour="order-summary" className="h-fit p-5 sticky top-20 transition-all hover:shadow-[var(--shadow-soft)]">
           <h3 className="mb-3 font-bold">ملخص الطلب</h3>
           <div className="space-y-1.5 text-sm max-h-60 overflow-y-auto">
             {items.map((i) => (
