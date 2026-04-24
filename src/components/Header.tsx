@@ -7,6 +7,7 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCart } from "@/contexts/CartContext";
 import { useSoundFx } from "@/contexts/SoundContext";
+import logo from "@/assets/logo.png";
 
 export function Header() {
   const { theme, toggle } = useTheme();
@@ -18,8 +19,8 @@ export function Header() {
     <header className="sticky top-0 z-40 w-full border-b border-border bg-background/85 backdrop-blur-md">
       <div className="container mx-auto flex h-16 items-center justify-between px-4">
         <Link to="/" className="flex items-center gap-2">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-primary to-primary-glow text-primary-foreground font-bold shadow-[var(--shadow-soft)]">
-            خ
+          <div className="h-11 w-11 overflow-hidden rounded-full ring-2 ring-primary/40 shadow-[var(--shadow-soft)]">
+            <img src={logo} alt="شعار سوبر ماركت خير زمان" className="h-full w-full object-cover" />
           </div>
           <div className="text-right leading-tight">
             <div className="text-base font-bold text-foreground">سوبر ماركت خير زمان</div>

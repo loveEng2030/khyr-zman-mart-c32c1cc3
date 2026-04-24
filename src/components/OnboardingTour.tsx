@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { Joyride, STATUS, type EventData, type Step } from "react-joyride";
 
-const STORAGE_KEY = "khayr-zaman-tour-done";
+const HOME_KEY = "khayr-zaman-tour-done";
+const CHECKOUT_KEY = "khayr-zaman-checkout-tour-done";
 
-const STEPS: Step[] = [
+const HOME_STEPS: Step[] = [
   {
     target: '[data-tour="catalog"]',
     content:
@@ -23,19 +24,49 @@ const STEPS: Step[] = [
   },
 ];
 
+const CHECKOUT_STEPS: Step[] = [
+  {
+    target: '[data-tour="delivery-info"]',
+    content: "📝 املأ بياناتك بالكامل: الاسم، الهاتف، والعنوان بالتفصيل عشان الموزع يوصلك بسهولة.",
+    placement: "bottom",
+  },
+  {
+    target: '[data-tour="payment-method"]',
+    content: "💳 اختار طريقة الدفع: فودافون كاش (دفع فوري) أو الدفع كاش عند الاستلام.",
+    placement: "top",
+  },
+  {
+    target: '[data-tour="order-summary"]',
+    content: "✅ راجع ملخص طلبك ثم اضغط «تأكيد الطلب» — هنحدد موقعك ونبعت الطلب على واتساب فوراً.",
+    placement: "left",
+  },
+];
+
 export function OnboardingTour() {
   const [run, setRun] = useState(false);
+  const [steps, setSteps] = useState<Step[]>(HOME_STEPS);
+  const [storageKey, setStorageKey] = useState(HOME_KEY);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    if (localStorage.getItem(STORAGE_KEY)) return;
+    const path = window.location.pathname;
+    const isCheckout = path.startsWith("/checkout");
+    const key = isCheckout ? CHECKOUT_KEY : HOME_KEY;
+    if (localStorage.getItem(key)) return;
+    if (isCheckout) {
+      setSteps(CHECKOUT_STEPS);
+      setStorageKey(CHECKOUT_KEY);
+    } else {
+      setSteps(HOME_STEPS);
+      setStorageKey(HOME_KEY);
+    }
     const t = setTimeout(() => setRun(true), 1200);
     return () => clearTimeout(t);
   }, []);
 
   const handleEvent = (data: EventData) => {
     if (data.status === STATUS.FINISHED || data.status === STATUS.SKIPPED) {
-      localStorage.setItem(STORAGE_KEY, "1");
+      localStorage.setItem(storageKey, "1");
       setRun(false);
     }
   };
@@ -44,7 +75,7 @@ export function OnboardingTour() {
 
   return (
     <Joyride
-      steps={STEPS}
+      steps={steps}
       run={run}
       continuous
       onEvent={handleEvent}
