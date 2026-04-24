@@ -1,11 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
+import { motion } from "framer-motion";
 import { ShoppingCart, Plus, Search, Truck, ShieldCheck, Clock, Star, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useCart, type Product } from "@/contexts/CartContext";
+import { useSoundFx } from "@/contexts/SoundContext";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/")({

@@ -1,15 +1,18 @@
 import { Link } from "@tanstack/react-router";
-import { Moon, Sun, ShoppingCart, LogOut, User as UserIcon, LayoutDashboard } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Moon, Sun, ShoppingCart, LogOut, User as UserIcon, LayoutDashboard, Volume2, VolumeX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCart } from "@/contexts/CartContext";
+import { useSoundFx } from "@/contexts/SoundContext";
 
 export function Header() {
   const { theme, toggle } = useTheme();
   const { user, isAdmin, signOut } = useAuth();
   const { count } = useCart();
+  const { enabled: soundOn, toggle: toggleSound } = useSoundFx();
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-border bg-background/85 backdrop-blur-md">
