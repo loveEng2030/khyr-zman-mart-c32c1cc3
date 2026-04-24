@@ -28,6 +28,7 @@ function HomePage() {
   const [search, setSearch] = useState("");
   const [quoteIdx, setQuoteIdx] = useState(0);
   const { add, count } = useCart();
+  const { playPop } = useSoundFx();
 
   useEffect(() => {
     supabase
