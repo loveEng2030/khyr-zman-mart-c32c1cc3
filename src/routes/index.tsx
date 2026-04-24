@@ -181,17 +181,27 @@ function HomePage() {
                   {p.description && (
                     <div className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{p.description}</div>
                   )}
-                  <div className="mt-2 flex items-center justify-between">
-                    <div className="flex flex-col">
-                      {p.original_price && Number(p.original_price) > Number(p.price) && (
-                        <span className="text-[11px] text-muted-foreground line-through leading-none">
+                  {p.original_price && Number(p.original_price) > Number(p.price) ? (
+                    <div className="mt-2 rounded-lg bg-muted/50 p-2">
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className="text-muted-foreground">قبل الخصم:</span>
+                        <span className="text-muted-foreground line-through font-semibold">
                           {Number(p.original_price).toFixed(2)} ج.م
                         </span>
-                      )}
-                      <div className="text-base font-bold text-primary leading-tight">
-                        {Number(p.price).toFixed(2)} <span className="text-xs">ج.م</span>
+                      </div>
+                      <div className="flex items-center justify-between text-xs mt-0.5">
+                        <span className="font-bold text-success">بعد الخصم:</span>
+                        <span className="text-base font-extrabold text-primary leading-none">
+                          {Number(p.price).toFixed(2)} <span className="text-[10px]">ج.م</span>
+                        </span>
                       </div>
                     </div>
+                  ) : (
+                    <div className="mt-2 text-base font-bold text-primary">
+                      {Number(p.price).toFixed(2)} <span className="text-xs">ج.م</span>
+                    </div>
+                  )}
+                  <div className="mt-2 flex items-center justify-end">
                     <motion.div whileTap={{ scale: 0.85 }} whileHover={{ scale: 1.05 }}>
                       <Button
                         size="sm"
