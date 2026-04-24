@@ -182,8 +182,15 @@ function HomePage() {
                     <div className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{p.description}</div>
                   )}
                   <div className="mt-2 flex items-center justify-between">
-                    <div className="text-base font-bold text-primary">
-                      {Number(p.price).toFixed(2)} <span className="text-xs">ج.م</span>
+                    <div className="flex flex-col">
+                      {p.original_price && Number(p.original_price) > Number(p.price) && (
+                        <span className="text-[11px] text-muted-foreground line-through leading-none">
+                          {Number(p.original_price).toFixed(2)} ج.م
+                        </span>
+                      )}
+                      <div className="text-base font-bold text-primary leading-tight">
+                        {Number(p.price).toFixed(2)} <span className="text-xs">ج.م</span>
+                      </div>
                     </div>
                     <motion.div whileTap={{ scale: 0.85 }} whileHover={{ scale: 1.05 }}>
                       <Button

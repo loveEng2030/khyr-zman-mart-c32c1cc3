@@ -163,11 +163,20 @@ ${locationLine}
 
   return (
     <div className="container mx-auto px-4 py-6 animate-fade-in">
-      <h1 className="mb-4 text-2xl font-bold text-foreground">إتمام الطلب</h1>
+      <h1 className="mb-2 text-2xl font-bold text-foreground">إتمام الطلب</h1>
+      <div className="mb-4 rounded-xl border border-primary/30 bg-primary/5 p-3 text-sm text-foreground">
+        <p className="font-semibold mb-1">📋 خطوات بسيطة لإتمام طلبك:</p>
+        <ol className="space-y-0.5 text-xs text-muted-foreground list-decimal list-inside">
+          <li>املأ بياناتك (الاسم، الهاتف، العنوان)</li>
+          <li>اختار طريقة الدفع المناسبة ليك</li>
+          <li>لو فودافون كاش: ادفع وارفع صورة الإيصال</li>
+          <li>اضغط «تأكيد الطلب» وهنبعتك على واتساب تلقائياً 🚀</li>
+        </ol>
+      </div>
 
       <form onSubmit={handleSubmit} className="grid gap-6 lg:grid-cols-[1fr_340px]">
         <div className="space-y-4">
-          <Card className="p-5 transition-all hover:shadow-[var(--shadow-soft)]">
+          <Card data-tour="delivery-info" className="p-5 transition-all hover:shadow-[var(--shadow-soft)]">
             <h3 className="mb-3 font-bold">بيانات التوصيل</h3>
             <div className="space-y-3">
               <div>

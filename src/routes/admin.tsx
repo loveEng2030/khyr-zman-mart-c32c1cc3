@@ -20,6 +20,7 @@ interface Product {
   id: string;
   name: string;
   price: number;
+  original_price: number | null;
   description: string | null;
   image_url: string | null;
 }
@@ -115,7 +116,12 @@ function ProductsAdmin() {
             </div>
             <div className="p-3">
               <div className="font-semibold">{p.name}</div>
-              <div className="text-primary font-bold">{Number(p.price).toFixed(2)} ج.م</div>
+              <div className="flex items-baseline gap-2">
+                {p.original_price && Number(p.original_price) > Number(p.price) && (
+                  <span className="text-xs text-muted-foreground line-through">{Number(p.original_price).toFixed(2)}</span>
+                )}
+                <div className="text-primary font-bold">{Number(p.price).toFixed(2)} ج.م</div>
+              </div>
               <div className="mt-3 flex gap-2">
                 <Button size="sm" variant="outline" onClick={() => { setEditing(p); setOpen(true); }} className="flex-1">
                   <Edit className="ms-1 h-3 w-3" /> تعديل
@@ -135,6 +141,7 @@ function ProductsAdmin() {
 function ProductForm({ product, onDone }: { product: Product | null; onDone: () => void }) {
   const [name, setName] = useState(product?.name ?? "");
   const [price, setPrice] = useState(product?.price.toString() ?? "");
+  const [originalPrice, setOriginalPrice] = useState(product?.original_price?.toString() ?? "");
   const [description, setDescription] = useState(product?.description ?? "");
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
@@ -151,7 +158,13 @@ function ProductForm({ product, onDone }: { product: Product | null; onDone: () 
         if (upErr) throw upErr;
         image_url = supabase.storage.from("product-images").getPublicUrl(filename).data.publicUrl;
       }
-      const payload = { name, price: parseFloat(price), description, image_url };
+      const payload = {
+        name,
+        price: parseFloat(price),
+        original_price: originalPrice.trim() ? parseFloat(originalPrice) : null,
+        description,
+        image_url,
+      };
       if (product) {
         const { error } = await supabase.from("products").update(payload).eq("id", product.id);
         if (error) throw error;
@@ -172,7 +185,19 @@ function ProductForm({ product, onDone }: { product: Product | null; onDone: () 
   return (
     <form onSubmit={handleSubmit} className="space-y-3">
       <div><Label>اسم المنتج</Label><Input required value={name} onChange={(e) => setName(e.target.value)} /></div>
-      <div><Label>السعر (ج.م)</Label><Input required type="number" step="0.01" value={price} onChange={(e) => setPrice(e.target.value)} /></div>
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <Label>السعر قبل الخصم (اختياري)</Label>
+          <Input type="number" step="0.01" placeholder="مثال: 30" value={originalPrice} onChange={(e) => setOriginalPrice(e.target.value)} />
+        </div>
+        <div>
+          <Label>السعر بعد الخصم *</Label>
+          <Input required type="number" step="0.01" placeholder="مثال: 25" value={price} onChange={(e) => setPrice(e.target.value)} />
+        </div>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        💡 لو سيبت «قبل الخصم» فاضي، هيظهر السعر العادي بدون خصم.
+      </p>
       <div><Label>الوصف</Label><Textarea value={description ?? ""} onChange={(e) => setDescription(e.target.value)} rows={2} /></div>
       <div>
         <Label>صورة المنتج {product?.image_url && "(اتركها فارغة للإبقاء على الحالية)"}</Label>
