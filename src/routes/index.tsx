@@ -1,6 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
-import { motion } from "framer-motion";
+import { memo, useEffect, useMemo, useState } from "react";
 import { ShoppingCart, Plus, Search, Truck, ShieldCheck, Clock, Star, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -27,8 +26,7 @@ function HomePage() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [quoteIdx, setQuoteIdx] = useState(0);
-  const { add, count } = useCart();
-  const { playPop } = useSoundFx();
+  const { count } = useCart();
 
   useEffect(() => {
     supabase
@@ -59,9 +57,9 @@ function HomePage() {
     <div>
       {/* Hero */}
       <section className="relative overflow-hidden bg-gradient-to-br from-primary/15 via-accent/10 to-background py-12">
-        <div className="absolute inset-0 -z-0 opacity-30">
-          <div className="absolute top-10 left-10 h-32 w-32 rounded-full bg-primary/20 blur-3xl animate-pulse" />
-          <div className="absolute bottom-10 right-10 h-40 w-40 rounded-full bg-accent/30 blur-3xl animate-pulse" style={{ animationDelay: "1s" }} />
+        <div className="pointer-events-none absolute inset-0 -z-0 opacity-25">
+          <div className="absolute top-10 left-10 h-32 w-32 rounded-full bg-primary/20 blur-3xl" />
+          <div className="absolute bottom-10 right-10 h-40 w-40 rounded-full bg-accent/30 blur-3xl" />
         </div>
 
         <div className="container relative mx-auto px-4 text-center">
@@ -156,70 +154,7 @@ function HomePage() {
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
             {filtered.map((p, i) => (
-              <Card
-                key={p.id}
-                className="group overflow-hidden border-border bg-card transition-all duration-300 hover:-translate-y-1 hover:shadow-[var(--shadow-soft)] hover:border-primary/30 animate-fade-in"
-                style={{ animationDelay: `${Math.min(i * 30, 300)}ms` }}
-              >
-                <div className="relative aspect-square overflow-hidden bg-muted">
-                  {p.image_url ? (
-                    <img
-                      src={p.image_url}
-                      alt={p.name}
-                      loading="lazy"
-                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
-                    />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center text-muted-foreground">
-                      <ShoppingCart className="h-10 w-10" />
-                    </div>
-                  )}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
-                </div>
-                <div className="p-3">
-                  <div className="line-clamp-1 text-sm font-semibold text-foreground">{p.name}</div>
-                  {p.description && (
-                    <div className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{p.description}</div>
-                  )}
-                  {p.original_price && Number(p.original_price) > Number(p.price) ? (
-                    <div className="mt-2 rounded-lg bg-muted/50 p-2">
-                      <div className="flex items-center justify-between text-[11px]">
-                        <span className="text-muted-foreground">قبل الخصم:</span>
-                        <span className="text-muted-foreground line-through font-semibold">
-                          {Number(p.original_price).toFixed(2)} ج.م
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between text-xs mt-0.5">
-                        <span className="font-bold text-success">بعد الخصم:</span>
-                        <span className="text-base font-extrabold text-primary leading-none">
-                          {Number(p.price).toFixed(2)} <span className="text-[10px]">ج.م</span>
-                        </span>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="mt-2 text-base font-bold text-primary">
-                      {Number(p.price).toFixed(2)} <span className="text-xs">ج.م</span>
-                    </div>
-                  )}
-                  <div className="mt-2 flex items-center justify-end">
-                    <motion.div whileTap={{ scale: 0.85 }} whileHover={{ scale: 1.05 }}>
-                      <Button
-                        size="sm"
-                        data-tour={i === 0 ? "add-to-cart" : undefined}
-                        onClick={() => {
-                          add(p);
-                          playPop();
-                          toast.success(`تمت إضافة ${p.name}`);
-                        }}
-                        className="h-8 gap-1 px-2.5"
-                      >
-                        <Plus className="h-4 w-4" />
-                        إضافة
-                      </Button>
-                    </motion.div>
-                  </div>
-                </div>
-              </Card>
+              <ProductCard key={p.id} product={p} firstAddTour={i === 0} />
             ))}
           </div>
         )}
@@ -235,3 +170,80 @@ function HomePage() {
     </div>
   );
 }
+
+const ProductCard = memo(function ProductCard({
+  product: p,
+  firstAddTour,
+}: {
+  product: Product;
+  firstAddTour?: boolean;
+}) {
+  const { add } = useCart();
+  const { playPop } = useSoundFx();
+  const hasDiscount = !!p.original_price && Number(p.original_price) > Number(p.price);
+
+  const handleAdd = () => {
+    add(p);
+    playPop();
+    toast.success(`تمت إضافة ${p.name}`);
+  };
+
+  return (
+    <Card className="group overflow-hidden border-border bg-card transition-shadow duration-200 hover:shadow-[var(--shadow-soft)] hover:border-primary/30">
+      <div className="relative aspect-square overflow-hidden bg-muted">
+        {p.image_url ? (
+          <img
+            src={p.image_url}
+            alt={p.name}
+            loading="lazy"
+            decoding="async"
+            width={400}
+            height={400}
+            className="h-full w-full object-cover"
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center text-muted-foreground">
+            <ShoppingCart className="h-10 w-10" />
+          </div>
+        )}
+      </div>
+      <div className="p-3">
+        <div className="line-clamp-1 text-sm font-semibold text-foreground">{p.name}</div>
+        {p.description && (
+          <div className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{p.description}</div>
+        )}
+        {hasDiscount ? (
+          <div className="mt-2 rounded-lg bg-muted/50 p-2">
+            <div className="flex items-center justify-between text-[11px]">
+              <span className="text-muted-foreground">قبل الخصم:</span>
+              <span className="text-muted-foreground line-through font-semibold">
+                {Number(p.original_price).toFixed(2)} ج.م
+              </span>
+            </div>
+            <div className="flex items-center justify-between text-xs mt-0.5">
+              <span className="font-bold text-success">بعد الخصم:</span>
+              <span className="text-base font-extrabold text-primary leading-none">
+                {Number(p.price).toFixed(2)} <span className="text-[10px]">ج.م</span>
+              </span>
+            </div>
+          </div>
+        ) : (
+          <div className="mt-2 text-base font-bold text-primary">
+            {Number(p.price).toFixed(2)} <span className="text-xs">ج.م</span>
+          </div>
+        )}
+        <div className="mt-2 flex items-center justify-end">
+          <Button
+            size="sm"
+            data-tour={firstAddTour ? "add-to-cart" : undefined}
+            onClick={handleAdd}
+            className="h-8 gap-1 px-2.5 active:scale-95 transition-transform"
+          >
+            <Plus className="h-4 w-4" />
+            إضافة
+          </Button>
+        </div>
+      </div>
+    </Card>
+  );
+});
