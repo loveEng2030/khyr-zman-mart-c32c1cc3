@@ -126,8 +126,6 @@ export function OnboardingTour() {
           steps={steps}
           run={run}
           continuous
-          showProgress
-          showSkipButton
           disableScrolling={false}
           scrollToFirstStep
           onEvent={handleEvent}
