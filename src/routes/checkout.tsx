@@ -125,8 +125,8 @@ ${locationLine}
         const filename = `${user.id}/${Date.now()}.${ext}`;
         const { error: upErr } = await supabase.storage.from("receipts").upload(filename, receiptFile);
         if (upErr) throw upErr;
-        const { data: urlData } = supabase.storage.from("receipts").getPublicUrl(filename);
-        receipt_url = urlData.publicUrl;
+        // Store object path (bucket is private; admins use signed URLs to view)
+        receipt_url = filename;
       } else {
         receipt_url = "CASH_ON_DELIVERY";
       }

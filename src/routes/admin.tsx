@@ -253,9 +253,36 @@ function OrdersAdmin() {
             ))}
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
-            <a href={o.receipt_url} target="_blank" rel="noreferrer">
-              <Button size="sm" variant="outline"><ExternalLink className="ms-1 h-3 w-3" /> عرض الإيصال</Button>
-            </a>
+            {o.receipt_url === "CASH_ON_DELIVERY" ? (
+              <span className="inline-flex items-center rounded-md bg-accent/10 px-2 py-1 text-xs text-accent-foreground">
+                💵 دفع عند الاستلام
+              </span>
+            ) : (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={async () => {
+                  try {
+                    // Extract object path from stored URL (supports legacy public URLs and new path-only values)
+                    const marker = "/receipts/";
+                    const idx = o.receipt_url.indexOf(marker);
+                    const path = idx >= 0 ? o.receipt_url.slice(idx + marker.length) : o.receipt_url;
+                    const { data, error } = await supabase.storage
+                      .from("receipts")
+                      .createSignedUrl(path, 60 * 5);
+                    if (error || !data?.signedUrl) {
+                      toast.error(error?.message || "تعذر فتح الإيصال");
+                      return;
+                    }
+                    window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+                  } catch (err) {
+                    toast.error(err instanceof Error ? err.message : "تعذر فتح الإيصال");
+                  }
+                }}
+              >
+                <ExternalLink className="ms-1 h-3 w-3" /> عرض الإيصال
+              </Button>
+            )}
             {o.status === "pending" && (
               <Button size="sm" onClick={() => updateStatus(o.id, "confirmed")}>تأكيد الطلب</Button>
             )}
