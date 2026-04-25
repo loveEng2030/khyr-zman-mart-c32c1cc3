@@ -1,5 +1,5 @@
 import { Phone, MessageCircle, MapPin, Facebook, Smartphone } from "lucide-react";
-import developerImg from "@/assets/developer.jpg";
+import developerImg from "@/assets/developer.webp";
 
 export function Footer() {
   return (
@@ -62,7 +62,10 @@ export function Footer() {
           <img
             src={developerImg}
             alt="بشمهندس عمرو بن فتحي الليثي"
+            width={48}
+            height={48}
             loading="lazy"
+            decoding="async"
             className="h-12 w-12 rounded-full object-cover ring-2 ring-primary/40 shadow-[var(--shadow-soft)]"
           />
           <p className="text-xs text-muted-foreground">
