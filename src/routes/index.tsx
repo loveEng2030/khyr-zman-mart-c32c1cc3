@@ -1,6 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
-import { motion } from "framer-motion";
+import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { ShoppingCart, Plus, Search, Truck, ShieldCheck, Clock, Star, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -59,9 +58,9 @@ function HomePage() {
     <div>
       {/* Hero */}
       <section className="relative overflow-hidden bg-gradient-to-br from-primary/15 via-accent/10 to-background py-12">
-        <div className="absolute inset-0 -z-0 opacity-30">
-          <div className="absolute top-10 left-10 h-32 w-32 rounded-full bg-primary/20 blur-3xl animate-pulse" />
-          <div className="absolute bottom-10 right-10 h-40 w-40 rounded-full bg-accent/30 blur-3xl animate-pulse" style={{ animationDelay: "1s" }} />
+        <div className="pointer-events-none absolute inset-0 -z-0 opacity-25">
+          <div className="absolute top-10 left-10 h-32 w-32 rounded-full bg-primary/20 blur-3xl" />
+          <div className="absolute bottom-10 right-10 h-40 w-40 rounded-full bg-accent/30 blur-3xl" />
         </div>
 
         <div className="container relative mx-auto px-4 text-center">
