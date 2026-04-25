@@ -130,7 +130,7 @@ function HomePage() {
             <h2 className="text-xl font-bold text-foreground">منتجاتنا</h2>
             <span className="text-xs text-muted-foreground">({filtered.length})</span>
           </div>
-          <div className="relative w-full sm:max-w-xs">
+          <div data-tour="search-bar" className="relative w-full sm:max-w-xs">
             <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="ابحث عن منتج..."
@@ -213,23 +213,32 @@ const ProductCard = memo(function ProductCard({
           <div className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{p.description}</div>
         )}
         {hasDiscount ? (
-          <div className="mt-2 rounded-lg bg-muted/50 p-2">
-            <div className="flex items-center justify-between text-[11px]">
-              <span className="text-muted-foreground">قبل الخصم:</span>
-              <span className="text-muted-foreground line-through font-semibold">
+          <div className="mt-2 rounded-lg border border-success/30 bg-success/5 p-2 space-y-1">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-semibold text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
+                قبل الخصم
+              </span>
+              <span className="text-xs text-muted-foreground line-through font-bold">
                 {Number(p.original_price).toFixed(2)} ج.م
               </span>
             </div>
-            <div className="flex items-center justify-between text-xs mt-0.5">
-              <span className="font-bold text-success">بعد الخصم:</span>
-              <span className="text-base font-extrabold text-primary leading-none">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-bold text-success-foreground bg-success px-1.5 py-0.5 rounded">
+                بعد الخصم
+              </span>
+              <span className="text-lg font-extrabold text-primary leading-none">
                 {Number(p.price).toFixed(2)} <span className="text-[10px]">ج.م</span>
               </span>
             </div>
           </div>
         ) : (
-          <div className="mt-2 text-base font-bold text-primary">
-            {Number(p.price).toFixed(2)} <span className="text-xs">ج.م</span>
+          <div className="mt-2 rounded-lg bg-muted/40 p-2">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-semibold text-muted-foreground">السعر:</span>
+              <span className="text-lg font-extrabold text-primary leading-none">
+                {Number(p.price).toFixed(2)} <span className="text-[10px]">ج.م</span>
+              </span>
+            </div>
           </div>
         )}
         <div className="mt-2 flex items-center justify-end">
