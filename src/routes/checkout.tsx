@@ -117,10 +117,6 @@ ${locationLine}
     }
     if (!user) return toast.error("يجب تسجيل الدخول");
 
-    // CRITICAL: open WhatsApp tab synchronously inside the click handler
-    // so the browser doesn't block it as a popup after async work.
-    const waTab = typeof window !== "undefined" ? window.open("about:blank", "_blank") : null;
-
     setSubmitting(true);
     try {
       let receipt_url = "";
@@ -146,29 +142,20 @@ ${locationLine}
       });
       if (dbErr) throw dbErr;
 
-      toast.info("جاري تحديد موقعك لإرساله للموزع...");
+      toast.info("جاري تحديد موقعك...");
       const location = await getLocation();
       const msg = encodeURIComponent(buildWhatsAppMessage(location));
+      // Use api.whatsapp.com on mobile and web.whatsapp.com is avoided — wa.me redirects properly on all platforms
       const waUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`;
 
       clear();
+      toast.success("تم تسجيل الطلب! جاري فتح واتساب...");
 
-      // Redirect the pre-opened tab; if it was blocked, fall back to current window
-      if (waTab && !waTab.closed) {
-        waTab.location.href = waUrl;
-        toast.success("تم إرسال الطلب! تم فتح واتساب في تبويب جديد");
-      } else {
-        toast.success("تم إرسال الطلب! جاري فتح واتساب...");
-        window.location.href = waUrl;
-        return;
-      }
-      setTimeout(() => navigate({ to: "/" }), 1500);
+      // Open in SAME window — guarantees no popup blocking on any browser
+      window.location.href = waUrl;
     } catch (err) {
-      // Close the blank tab on error so it doesn't linger
-      if (waTab && !waTab.closed) waTab.close();
       const msg = err instanceof Error ? err.message : "حدث خطأ";
       toast.error(msg);
-    } finally {
       setSubmitting(false);
     }
   };
