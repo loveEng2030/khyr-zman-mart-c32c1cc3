@@ -117,6 +117,10 @@ ${locationLine}
     }
     if (!user) return toast.error("يجب تسجيل الدخول");
 
+    // CRITICAL: open WhatsApp tab synchronously inside the click handler
+    // so the browser doesn't block it as a popup after async work.
+    const waTab = typeof window !== "undefined" ? window.open("about:blank", "_blank") : null;
+
     setSubmitting(true);
     try {
       let receipt_url = "";
@@ -125,7 +129,6 @@ ${locationLine}
         const filename = `${user.id}/${Date.now()}.${ext}`;
         const { error: upErr } = await supabase.storage.from("receipts").upload(filename, receiptFile);
         if (upErr) throw upErr;
-        // Store object path (bucket is private; admins use signed URLs to view)
         receipt_url = filename;
       } else {
         receipt_url = "CASH_ON_DELIVERY";
@@ -149,10 +152,20 @@ ${locationLine}
       const waUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`;
 
       clear();
-      toast.success("تم إرسال الطلب! سيتم تحويلك للواتساب");
-      window.open(waUrl, "_blank");
+
+      // Redirect the pre-opened tab; if it was blocked, fall back to current window
+      if (waTab && !waTab.closed) {
+        waTab.location.href = waUrl;
+        toast.success("تم إرسال الطلب! تم فتح واتساب في تبويب جديد");
+      } else {
+        toast.success("تم إرسال الطلب! جاري فتح واتساب...");
+        window.location.href = waUrl;
+        return;
+      }
       setTimeout(() => navigate({ to: "/" }), 1500);
     } catch (err) {
+      // Close the blank tab on error so it doesn't linger
+      if (waTab && !waTab.closed) waTab.close();
       const msg = err instanceof Error ? err.message : "حدث خطأ";
       toast.error(msg);
     } finally {
