@@ -15,7 +15,7 @@ export function Footer() {
 
           <div className="space-y-2.5 text-sm">
             <a
-              href="tel:01278110854"
+              href="tel:+201278110854"
               className="flex items-center gap-2 text-foreground transition-colors hover:text-primary"
             >
               <Phone className="h-4 w-4" />
@@ -23,9 +23,9 @@ export function Footer() {
               <span className="text-muted-foreground">- اتصال</span>
             </a>
             <a
-              href="https://wa.me/201278110854"
+              href="https://wa.me/201278110854?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%20%D8%B9%D8%A7%D9%88%D8%B2%20%D8%A7%D8%B3%D8%AA%D9%81%D8%B3%D8%B1%20%D8%B9%D9%86%20%D8%B7%D9%84%D8%A8"
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className="flex items-center gap-2 text-foreground transition-colors hover:text-primary"
             >
               <MessageCircle className="h-4 w-4" />
@@ -35,16 +35,16 @@ export function Footer() {
             <a
               href="https://www.facebook.com/khyr.zman.288094"
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className="flex items-center gap-2 text-foreground transition-colors hover:text-primary"
             >
               <Facebook className="h-4 w-4" />
               صفحة الفيسبوك
             </a>
             <a
-              href="https://maps.app.goo.gl/ZL1hHbPzfMsTiziEA?g_st=ac"
+              href="https://maps.app.goo.gl/ZL1hHbPzfMsTiziEA"
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className="flex items-center gap-2 text-foreground transition-colors hover:text-primary"
             >
               <MapPin className="h-4 w-4" />
