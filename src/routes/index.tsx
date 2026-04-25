@@ -26,8 +26,7 @@ function HomePage() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [quoteIdx, setQuoteIdx] = useState(0);
-  const { add, count } = useCart();
-  const { playPop } = useSoundFx();
+  const { count } = useCart();
 
   useEffect(() => {
     supabase
@@ -171,3 +170,80 @@ function HomePage() {
     </div>
   );
 }
+
+const ProductCard = memo(function ProductCard({
+  product: p,
+  firstAddTour,
+}: {
+  product: Product;
+  firstAddTour?: boolean;
+}) {
+  const { add } = useCart();
+  const { playPop } = useSoundFx();
+  const hasDiscount = !!p.original_price && Number(p.original_price) > Number(p.price);
+
+  const handleAdd = () => {
+    add(p);
+    playPop();
+    toast.success(`تمت إضافة ${p.name}`);
+  };
+
+  return (
+    <Card className="group overflow-hidden border-border bg-card transition-shadow duration-200 hover:shadow-[var(--shadow-soft)] hover:border-primary/30">
+      <div className="relative aspect-square overflow-hidden bg-muted">
+        {p.image_url ? (
+          <img
+            src={p.image_url}
+            alt={p.name}
+            loading="lazy"
+            decoding="async"
+            width={400}
+            height={400}
+            className="h-full w-full object-cover"
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center text-muted-foreground">
+            <ShoppingCart className="h-10 w-10" />
+          </div>
+        )}
+      </div>
+      <div className="p-3">
+        <div className="line-clamp-1 text-sm font-semibold text-foreground">{p.name}</div>
+        {p.description && (
+          <div className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{p.description}</div>
+        )}
+        {hasDiscount ? (
+          <div className="mt-2 rounded-lg bg-muted/50 p-2">
+            <div className="flex items-center justify-between text-[11px]">
+              <span className="text-muted-foreground">قبل الخصم:</span>
+              <span className="text-muted-foreground line-through font-semibold">
+                {Number(p.original_price).toFixed(2)} ج.م
+              </span>
+            </div>
+            <div className="flex items-center justify-between text-xs mt-0.5">
+              <span className="font-bold text-success">بعد الخصم:</span>
+              <span className="text-base font-extrabold text-primary leading-none">
+                {Number(p.price).toFixed(2)} <span className="text-[10px]">ج.م</span>
+              </span>
+            </div>
+          </div>
+        ) : (
+          <div className="mt-2 text-base font-bold text-primary">
+            {Number(p.price).toFixed(2)} <span className="text-xs">ج.م</span>
+          </div>
+        )}
+        <div className="mt-2 flex items-center justify-end">
+          <Button
+            size="sm"
+            data-tour={firstAddTour ? "add-to-cart" : undefined}
+            onClick={handleAdd}
+            className="h-8 gap-1 px-2.5 active:scale-95 transition-transform"
+          >
+            <Plus className="h-4 w-4" />
+            إضافة
+          </Button>
+        </div>
+      </div>
+    </Card>
+  );
+});
