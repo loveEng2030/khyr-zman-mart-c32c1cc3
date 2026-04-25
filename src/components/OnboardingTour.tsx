@@ -126,7 +126,6 @@ export function OnboardingTour() {
           steps={steps}
           run={run}
           continuous
-          disableScrolling={false}
           scrollToFirstStep
           onEvent={handleEvent}
           locale={{
