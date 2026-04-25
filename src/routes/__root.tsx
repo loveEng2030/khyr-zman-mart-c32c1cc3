@@ -10,6 +10,7 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { ChatbotPlaceholder } from "@/components/ChatbotPlaceholder";
 import { OnboardingTour } from "@/components/OnboardingTour";
+import { WelcomeVoice } from "@/components/WelcomeVoice";
 
 function NotFoundComponent() {
   return (
@@ -84,6 +85,7 @@ function RootComponent() {
               <Footer />
               <ChatbotPlaceholder />
               <OnboardingTour />
+              <WelcomeVoice />
             </div>
             <Toaster position="top-center" richColors />
           </CartProvider>
