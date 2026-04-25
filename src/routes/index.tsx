@@ -130,7 +130,7 @@ function HomePage() {
             <h2 className="text-xl font-bold text-foreground">منتجاتنا</h2>
             <span className="text-xs text-muted-foreground">({filtered.length})</span>
           </div>
-          <div className="relative w-full sm:max-w-xs">
+          <div data-tour="search-bar" className="relative w-full sm:max-w-xs">
             <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="ابحث عن منتج..."
