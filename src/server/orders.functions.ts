@@ -1,8 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { createClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
 const CreateOrderInput = z.object({
+  access_token: z.string().min(10),
   customer_name: z.string().trim().min(1).max(120),
   phone: z.string().trim().min(5).max(30),
   address: z.string().trim().min(3).max(500),
@@ -19,10 +21,28 @@ const CreateOrderInput = z.object({
 });
 
 export const createOrder = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => CreateOrderInput.parse(input))
-  .handler(async ({ data, context }) => {
-    const { supabase, userId } = context;
+  .handler(async ({ data }) => {
+    const SUPABASE_URL = process.env.SUPABASE_URL;
+    const SUPABASE_PUBLISHABLE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY;
+    if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
+      throw new Error("Server is missing Supabase configuration");
+    }
+
+    // Authenticated client scoped to the calling user — RLS applies as that user.
+    const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+      global: { headers: { Authorization: `Bearer ${data.access_token}` } },
+      auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
+    });
+
+    // Verify the token and resolve the user id server-side.
+    const { data: claimsData, error: claimsErr } = await supabase.auth.getClaims(
+      data.access_token,
+    );
+    if (claimsErr || !claimsData?.claims?.sub) {
+      throw new Error("Unauthorized");
+    }
+    const userId = claimsData.claims.sub;
 
     // Server-side price lookup — never trust client-supplied prices/totals.
     const ids = data.items.map((i) => i.id);
@@ -44,8 +64,7 @@ export const createOrder = createServerFn({ method: "POST" })
     const itemsForOrder = data.items.map((i) => {
       const p = priceMap.get(i.id);
       if (!p) throw new Error(`Unknown product: ${i.id}`);
-      const lineTotal = p.price * i.quantity;
-      total += lineTotal;
+      total += p.price * i.quantity;
       return { id: i.id, name: p.name, price: p.price, quantity: i.quantity };
     });
 
@@ -64,5 +83,5 @@ export const createOrder = createServerFn({ method: "POST" })
 
     if (insErr) throw new Error(insErr.message);
 
-    return { success: true, total, items: itemsForOrder };
+    return { success: true, total };
   });
