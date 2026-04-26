@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { MessageCircle } from "lucide-react";
+import { buildWhatsAppAppUrl } from "@/lib/whatsapp";
 
 export function ChatbotPlaceholder() {
   const [open, setOpen] = useState(false);
@@ -24,9 +25,7 @@ export function ChatbotPlaceholder() {
             مساحة مخصصة لربط شات بوت خارجي. يمكن إضافة السكربت لاحقاً.
           </p>
           <a
-            href="https://wa.me/201278110854"
-            target="_blank"
-            rel="noreferrer"
+            href={buildWhatsAppAppUrl("201278110854", "السلام عليكم عاوز استفسر عن طلب")}
             className="mt-3 block rounded-lg bg-primary px-3 py-2 text-center text-sm font-medium text-primary-foreground"
           >
             تواصل عبر واتساب
