@@ -71,36 +71,36 @@ function CheckoutPage() {
 
   const buildWhatsAppMessage = (location: { lat: number; lng: number } | null) => {
     const itemsList = items
-      .map((i) => `• ${i.name} × ${i.quantity} = ${(i.price * i.quantity).toFixed(2)} ج.م`)
+      .map((i) => `- المنتج: ${i.name}\n  الكمية: ${i.quantity}\n  السعر: ${(i.price * i.quantity).toFixed(2)} ج.م`)
       .join("\n");
 
     const paymentLine =
       paymentMethod === "vodafone"
-        ? "✅ تم الدفع عبر فودافون كاش وتم رفع إيصال الدفع."
-        : "💵 طريقة الدفع: *الدفع عند الاستلام (كاش)*";
+        ? "💳 طريقة الدفع: فودافون كاش (تم الدفع ورفع الإيصال)"
+        : "💵 طريقة الدفع: الدفع عند الاستلام (كاش)";
 
     const locationLine = location
-      ? `📍 *موقعي على الخريطة:* https://www.google.com/maps?q=${location.lat},${location.lng}`
-      : "📍 *الموقع:* لم أتمكن من إرسال موقعي تلقائياً، سأرسله يدوياً.";
+      ? `https://maps.google.com/?q=${location.lat},${location.lng}`
+      : `${address}\n(تعذّر تحديد الموقع تلقائياً)`;
 
-    return `السلام عليكم ورحمة الله وبركاته 🌟
-أنا الزبون *${name}* وعايز أعمل طلب جديد من سوبر ماركت خير زمان 🛒
+    return `أهلاً وسهلاً 👋
+معاك عميل جديد من الموقع
 
-📋 *بياناتي:*
 👤 الاسم: ${name}
-📞 الهاتف: ${phone}
-🏠 العنوان: ${address}
+📞 رقم الهاتف: ${phone}
 
-🛒 *الطلبات اللي محتاجها:*
+🛒 الطلب:
 ${itemsList}
 
-💰 *الإجمالي المطلوب: ${total.toFixed(2)} ج.م*
+💰 الإجمالي: ${total.toFixed(2)} ج.م
 ${paymentLine}
 
+📍 الموقع:
 ${locationLine}
 
-ياريت تأكدلي الطلب وتبعتهولي في أسرع وقت 🚚
-شكراً جزيلاً 🙏❤️`;
+🏠 العنوان: ${address}
+
+شكراً ليكم ❤️`;
   };
 
   const handlePaid = () => {
