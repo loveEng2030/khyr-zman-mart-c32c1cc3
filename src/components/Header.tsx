@@ -1,13 +1,16 @@
 import { Link } from "@tanstack/react-router";
 import { motion, AnimatePresence } from "framer-motion";
-import { Moon, Sun, ShoppingCart, LogOut, User as UserIcon, LayoutDashboard, Volume2, VolumeX } from "lucide-react";
+import { Moon, Sun, ShoppingCart, LogOut, User as UserIcon, LayoutDashboard, Volume2, VolumeX, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCart } from "@/contexts/CartContext";
 import { useSoundFx } from "@/contexts/SoundContext";
+import { openWhatsAppApp } from "@/lib/whatsapp";
 import logo from "@/assets/logo.webp";
+
+const whatsappMessage = "السلام عليكم عاوز استفسر عن طلب";
 
 export function Header() {
   const { theme, toggle } = useTheme();
@@ -39,6 +42,15 @@ export function Header() {
         <div className="flex items-center gap-1.5">
           <Button variant="ghost" size="icon" onClick={toggleSound} aria-label={soundOn ? "كتم الصوت" : "تشغيل الصوت"}>
             {soundOn ? <Volume2 className="h-5 w-5" /> : <VolumeX className="h-5 w-5 text-muted-foreground" />}
+          </Button>
+
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => openWhatsAppApp("201278110854", whatsappMessage)}
+            aria-label="تواصل واتساب"
+          >
+            <MessageCircle className="h-5 w-5" />
           </Button>
 
           <Button variant="ghost" size="icon" onClick={toggle} aria-label="تبديل الوضع">

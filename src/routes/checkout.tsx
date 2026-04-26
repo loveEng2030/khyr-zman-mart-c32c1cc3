@@ -118,6 +118,9 @@ ${locationLine}
     }
     if (!user) return toast.error("يجب تسجيل الدخول");
 
+    const whatsappWindow = window.open("about:blank", "_blank");
+    whatsappWindow?.document.write("<p style='font-family: sans-serif; direction: rtl; padding: 24px'>جاري تجهيز الطلب وفتح تطبيق واتساب...</p>");
+
     setSubmitting(true);
     try {
       let receipt_url = "";
@@ -150,8 +153,9 @@ ${locationLine}
       clear();
       toast.success("تم تسجيل الطلب! جاري فتح واتساب...");
 
-      openWhatsAppApp(WHATSAPP_NUMBER, msg);
+      openWhatsAppApp(WHATSAPP_NUMBER, msg, { targetWindow: whatsappWindow });
     } catch (err) {
+      whatsappWindow?.close();
       const msg = err instanceof Error ? err.message : "حدث خطأ";
       toast.error(msg);
       setSubmitting(false);

@@ -1,6 +1,6 @@
 import { Phone, MessageCircle, MapPin, Facebook, Smartphone } from "lucide-react";
 import developerImg from "@/assets/developer.webp";
-import { buildWhatsAppAppUrl } from "@/lib/whatsapp";
+import { openWhatsAppApp } from "@/lib/whatsapp";
 
 const whatsappMessage = "السلام عليكم عاوز استفسر عن طلب";
 
@@ -26,7 +26,11 @@ export function Footer() {
               <span className="text-muted-foreground">- اتصال</span>
             </a>
             <a
-              href={buildWhatsAppAppUrl("201278110854", whatsappMessage)}
+              href="whatsapp://send?phone=201278110854"
+              onClick={(e) => {
+                e.preventDefault();
+                openWhatsAppApp("201278110854", whatsappMessage);
+              }}
               className="flex items-center gap-2 text-foreground transition-colors hover:text-primary"
             >
               <MessageCircle className="h-4 w-4" />
