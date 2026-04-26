@@ -5,14 +5,20 @@ type WhatsAppOpenOptions = {
 
 const cleanPhone = (phone: string) => phone.replace(/\D/g, "");
 
+const normalizeWhatsAppPhone = (phone: string) => {
+  const cleaned = cleanPhone(phone);
+  if (cleaned.startsWith("0")) return `20${cleaned.slice(1)}`;
+  return cleaned;
+};
+
 export const buildWhatsAppAppUrl = (phone: string, text = "") => {
   const encodedText = text.trim() ? `&text=${encodeURIComponent(text)}` : "";
-  return `whatsapp://send?phone=${cleanPhone(phone)}${encodedText}`;
+  return `whatsapp://send?phone=${normalizeWhatsAppPhone(phone)}${encodedText}`;
 };
 
 export const buildWhatsAppFallbackUrl = (phone: string, text = "") => {
   const encodedText = text.trim() ? `?text=${encodeURIComponent(text)}` : "";
-  return `https://wa.me/${cleanPhone(phone)}${encodedText}`;
+  return `https://wa.me/${normalizeWhatsAppPhone(phone)}${encodedText}`;
 };
 
 export const openWhatsAppApp = (phone: string, text = "", options: WhatsAppOpenOptions = {}) => {
