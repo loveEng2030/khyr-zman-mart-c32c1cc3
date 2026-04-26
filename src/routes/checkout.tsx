@@ -13,7 +13,7 @@ import { toast } from "sonner";
 import { openWhatsAppApp } from "@/lib/whatsapp";
 
 const VODAFONE_CASH = "01070873294";
-const WHATSAPP_NUMBER = "201278110854";
+const WHATSAPP_NUMBER = "01278110854";
 
 type PaymentMethod = "vodafone" | "cod";
 
