@@ -10,6 +10,7 @@ import { useCart } from "@/contexts/CartContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { openWhatsAppApp } from "@/lib/whatsapp";
 
 const VODAFONE_CASH = "01070873294";
 const WHATSAPP_NUMBER = "201278110854";
@@ -144,15 +145,12 @@ ${locationLine}
 
       toast.info("جاري تحديد موقعك...");
       const location = await getLocation();
-      const msg = encodeURIComponent(buildWhatsAppMessage(location));
-      // Use api.whatsapp.com on mobile and web.whatsapp.com is avoided — wa.me redirects properly on all platforms
-      const waUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`;
+      const msg = buildWhatsAppMessage(location);
 
       clear();
       toast.success("تم تسجيل الطلب! جاري فتح واتساب...");
 
-      // Open in SAME window — guarantees no popup blocking on any browser
-      window.location.href = waUrl;
+      openWhatsAppApp(WHATSAPP_NUMBER, msg);
     } catch (err) {
       const msg = err instanceof Error ? err.message : "حدث خطأ";
       toast.error(msg);
