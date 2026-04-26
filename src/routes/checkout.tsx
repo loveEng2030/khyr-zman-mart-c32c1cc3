@@ -51,7 +51,8 @@ function CheckoutPage() {
     );
   }
 
-  const vodafoneTel = `tel:*9*7*${VODAFONE_CASH}*${total.toFixed(2)}#`;
+  // Vodafone Cash USSD expects the amount in whole pounds (no decimals).
+  const vodafoneTel = `tel:*9*7*${VODAFONE_CASH}*${Math.round(total)}#`;
 
   const getLocation = (): Promise<{ lat: number; lng: number } | null> =>
     new Promise((resolve) => {
