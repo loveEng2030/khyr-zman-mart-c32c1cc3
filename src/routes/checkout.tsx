@@ -132,8 +132,13 @@ ${locationLine}
         receipt_url = "CASH_ON_DELIVERY";
       }
 
+      const { data: sessionData } = await supabase.auth.getSession();
+      const access_token = sessionData.session?.access_token;
+      if (!access_token) throw new Error("انتهت الجلسة، سجّل الدخول مرة أخرى");
+
       await createOrder({
         data: {
+          access_token,
           customer_name: name.trim(),
           phone: phone.trim(),
           address: address.trim(),
