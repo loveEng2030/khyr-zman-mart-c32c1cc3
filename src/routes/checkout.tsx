@@ -11,6 +11,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { openWhatsAppApp } from "@/lib/whatsapp";
+import { createOrder } from "@/server/orders.functions";
 
 const VODAFONE_CASH = "01070873294";
 const WHATSAPP_NUMBER = "01278110854";
