@@ -132,17 +132,15 @@ ${locationLine}
         receipt_url = "CASH_ON_DELIVERY";
       }
 
-      const { error: dbErr } = await supabase.from("orders").insert({
-        user_id: user.id,
-        customer_name: name.trim(),
-        phone: phone.trim(),
-        address: address.trim(),
-        total_amount: total,
-        status: "pending",
-        receipt_url,
-        items: items.map((i) => ({ id: i.id, name: i.name, price: i.price, quantity: i.quantity })),
+      await createOrder({
+        data: {
+          customer_name: name.trim(),
+          phone: phone.trim(),
+          address: address.trim(),
+          receipt_url,
+          items: items.map((i) => ({ id: i.id, quantity: i.quantity })),
+        },
       });
-      if (dbErr) throw dbErr;
 
       toast.info("جاري تحديد موقعك...");
       const location = await getLocation();
