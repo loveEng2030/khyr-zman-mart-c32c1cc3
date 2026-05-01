@@ -35,7 +35,7 @@ export function Header() {
           </div>
           <div className="text-right leading-tight">
             <div className="text-base font-bold text-foreground">سوبر ماركت خير زمان</div>
-            <div className="text-[10px] text-muted-foreground">إدارة: عمرو الليثي</div>
+            <div className="text-[10px] text-muted-foreground">إدارة: ابو عمر</div>
           </div>
         </Link>
 

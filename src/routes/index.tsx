@@ -86,7 +86,7 @@ function HomePage() {
             سوبر ماركت <span className="bg-gradient-to-r from-primary to-primary-glow bg-clip-text text-transparent">خير زمان</span>
           </h1>
           <p className="mt-2 text-sm text-muted-foreground sm:text-base">
-            إدارة: عمرو الليثي
+            إدارة: ابو عمر
           </p>
 
           {/* Rotating quote */}
