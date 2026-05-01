@@ -156,6 +156,43 @@ function HomePage() {
           </div>
         </div>
 
+        {/* Categories filter */}
+        {availableCategories.length > 0 && (
+          <div className="mb-5 -mx-4 px-4 overflow-x-auto">
+            <div className="flex gap-2 pb-1 w-max">
+              <button
+                onClick={() => setActiveCategory("all")}
+                className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-bold transition-all ${
+                  activeCategory === "all"
+                    ? "bg-primary text-primary-foreground shadow-[var(--shadow-soft)]"
+                    : "bg-card border border-border text-foreground hover:border-primary/40"
+                }`}
+              >
+                🛍️ الكل ({products.length})
+              </button>
+              {availableCategories.map((c) => {
+                const count = products.filter(
+                  (p) => (p as Product & { category?: string | null }).category === c.value,
+                ).length;
+                const active = activeCategory === c.value;
+                return (
+                  <button
+                    key={c.value}
+                    onClick={() => setActiveCategory(c.value)}
+                    className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-bold transition-all ${
+                      active
+                        ? "bg-primary text-primary-foreground shadow-[var(--shadow-soft)]"
+                        : "bg-card border border-border text-foreground hover:border-primary/40"
+                    }`}
+                  >
+                    {c.emoji} {c.label} ({count})
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {loading ? (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
             {Array.from({ length: 8 }).map((_, i) => (
