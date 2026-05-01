@@ -11,7 +11,7 @@ export function Footer() {
         <div className="grid gap-6 md:grid-cols-2">
           <div>
             <h3 className="mb-3 text-lg font-bold text-foreground">🛒 سوبر ماركت خير زمان</h3>
-            <p className="text-sm text-muted-foreground">إدارة: ابو عمر</p>
+            <p className="text-sm text-muted-foreground">إدارة: ابو عمر سامح</p>
             <p className="mt-2 text-sm font-medium text-primary">"من قلب القرية إلى بيتك — جودة بسعر زمان"</p>
             <p className="mt-2 text-xs text-muted-foreground">كل ما تحتاجه يصلك بسرعة وأمان</p>
           </div>
