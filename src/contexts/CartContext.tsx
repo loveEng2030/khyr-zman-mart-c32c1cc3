@@ -7,6 +7,7 @@ export interface Product {
   original_price?: number | null;
   image_url: string | null;
   description: string | null;
+  category?: string | null;
 }
 
 export interface CartItem extends Product {

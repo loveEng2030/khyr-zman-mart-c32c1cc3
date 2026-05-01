@@ -8,8 +8,10 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
+import { CATEGORIES, getCategoryLabel, getCategoryEmoji } from "@/lib/categories";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/admin")({
@@ -23,6 +25,7 @@ interface Product {
   original_price: number | null;
   description: string | null;
   image_url: string | null;
+  category: string | null;
 }
 
 interface Order {
@@ -119,7 +122,12 @@ function ProductsAdmin() {
             </div>
             <div className="p-3">
               <div className="font-semibold">{p.name}</div>
-              <div className="flex items-baseline gap-2">
+              {p.category && (
+                <div className="text-xs text-muted-foreground mt-0.5">
+                  {getCategoryEmoji(p.category)} {getCategoryLabel(p.category)}
+                </div>
+              )}
+              <div className="flex items-baseline gap-2 mt-1">
                 {p.original_price && Number(p.original_price) > Number(p.price) && (
                   <span className="text-xs text-muted-foreground line-through">{Number(p.original_price).toFixed(2)}</span>
                 )}
@@ -146,6 +154,7 @@ function ProductForm({ product, onDone }: { product: Product | null; onDone: () 
   const [price, setPrice] = useState(product?.price.toString() ?? "");
   const [originalPrice, setOriginalPrice] = useState(product?.original_price?.toString() ?? "");
   const [description, setDescription] = useState(product?.description ?? "");
+  const [category, setCategory] = useState<string>(product?.category ?? "other");
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -167,6 +176,7 @@ function ProductForm({ product, onDone }: { product: Product | null; onDone: () 
         original_price: originalPrice.trim() ? parseFloat(originalPrice) : null,
         description,
         image_url,
+        category,
       };
       if (product) {
         const { error } = await supabase.from("products").update(payload).eq("id", product.id);
@@ -188,6 +198,17 @@ function ProductForm({ product, onDone }: { product: Product | null; onDone: () 
   return (
     <form onSubmit={handleSubmit} className="space-y-3">
       <div><Label>اسم المنتج</Label><Input required value={name} onChange={(e) => setName(e.target.value)} /></div>
+      <div>
+        <Label>التصنيف *</Label>
+        <Select value={category} onValueChange={setCategory}>
+          <SelectTrigger><SelectValue placeholder="اختر تصنيف" /></SelectTrigger>
+          <SelectContent>
+            {CATEGORIES.map((c) => (
+              <SelectItem key={c.value} value={c.value}>{c.emoji} {c.label}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
       <div className="grid grid-cols-2 gap-3">
         <div>
           <Label>السعر قبل الخصم (اختياري)</Label>

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useCart, type Product } from "@/contexts/CartContext";
+import { CATEGORIES } from "@/lib/categories";
 import { useSoundFx } from "@/contexts/SoundContext";
 import { toast } from "sonner";
 
@@ -25,6 +26,7 @@ function HomePage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [activeCategory, setActiveCategory] = useState<string>("all");
   const [quoteIdx, setQuoteIdx] = useState(0);
   const { count } = useCart();
 
@@ -46,12 +48,25 @@ function HomePage() {
   }, []);
 
   const filtered = useMemo(() => {
-    if (!search.trim()) return products;
-    const q = search.trim().toLowerCase();
-    return products.filter(
-      (p) => p.name.toLowerCase().includes(q) || (p.description ?? "").toLowerCase().includes(q),
+    let list = products;
+    if (activeCategory !== "all") {
+      list = list.filter((p) => (p as Product & { category?: string | null }).category === activeCategory);
+    }
+    if (search.trim()) {
+      const q = search.trim().toLowerCase();
+      list = list.filter(
+        (p) => p.name.toLowerCase().includes(q) || (p.description ?? "").toLowerCase().includes(q),
+      );
+    }
+    return list;
+  }, [products, search, activeCategory]);
+
+  const availableCategories = useMemo(() => {
+    const present = new Set(
+      products.map((p) => (p as Product & { category?: string | null }).category).filter(Boolean) as string[],
     );
-  }, [products, search]);
+    return CATEGORIES.filter((c) => present.has(c.value));
+  }, [products]);
 
   return (
     <div>
@@ -140,6 +155,43 @@ function HomePage() {
             />
           </div>
         </div>
+
+        {/* Categories filter */}
+        {availableCategories.length > 0 && (
+          <div className="mb-5 -mx-4 px-4 overflow-x-auto">
+            <div className="flex gap-2 pb-1 w-max">
+              <button
+                onClick={() => setActiveCategory("all")}
+                className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-bold transition-all ${
+                  activeCategory === "all"
+                    ? "bg-primary text-primary-foreground shadow-[var(--shadow-soft)]"
+                    : "bg-card border border-border text-foreground hover:border-primary/40"
+                }`}
+              >
+                🛍️ الكل ({products.length})
+              </button>
+              {availableCategories.map((c) => {
+                const count = products.filter(
+                  (p) => (p as Product & { category?: string | null }).category === c.value,
+                ).length;
+                const active = activeCategory === c.value;
+                return (
+                  <button
+                    key={c.value}
+                    onClick={() => setActiveCategory(c.value)}
+                    className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-bold transition-all ${
+                      active
+                        ? "bg-primary text-primary-foreground shadow-[var(--shadow-soft)]"
+                        : "bg-card border border-border text-foreground hover:border-primary/40"
+                    }`}
+                  >
+                    {c.emoji} {c.label} ({count})
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {loading ? (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
