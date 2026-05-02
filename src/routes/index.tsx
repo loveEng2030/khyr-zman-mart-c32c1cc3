@@ -283,15 +283,19 @@ function HomePage() {
 const ProductCard = memo(function ProductCard({
   product: p,
   firstAddTour,
+  rating,
 }: {
   product: Product;
   firstAddTour?: boolean;
+  rating?: RatingInfo;
 }) {
   const { add } = useCart();
   const { playPop } = useSoundFx();
   const hasDiscount = !!p.original_price && Number(p.original_price) > Number(p.price);
 
-  const handleAdd = () => {
+  const handleAdd = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
     add(p);
     playPop();
     toast.success(`تمت إضافة ${p.name}`);
@@ -299,25 +303,34 @@ const ProductCard = memo(function ProductCard({
 
   return (
     <Card className="group overflow-hidden border-border bg-card transition-shadow duration-200 hover:shadow-[var(--shadow-soft)] hover:border-primary/30">
-      <div className="relative aspect-square overflow-hidden bg-muted">
-        {p.image_url ? (
-          <img
-            src={p.image_url}
-            alt={p.name}
-            loading="lazy"
-            decoding="async"
-            width={400}
-            height={400}
-            className="h-full w-full object-cover"
-          />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center text-muted-foreground">
-            <ShoppingCart className="h-10 w-10" />
+      <Link to="/product/$id" params={{ id: p.id }} className="block">
+        <div className="relative aspect-square overflow-hidden bg-muted">
+          {p.image_url ? (
+            <img
+              src={p.image_url}
+              alt={p.name}
+              loading="lazy"
+              decoding="async"
+              width={400}
+              height={400}
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center text-muted-foreground">
+              <ShoppingCart className="h-10 w-10" />
+            </div>
+          )}
+        </div>
+      </Link>
+      <div className="p-3">
+        <Link to="/product/$id" params={{ id: p.id }} className="block hover:text-primary">
+          <div className="line-clamp-1 text-sm font-semibold text-foreground">{p.name}</div>
+        </Link>
+        {rating && rating.count > 0 && (
+          <div className="mt-1">
+            <StarRating value={rating.avg} size={12} showValue count={rating.count} />
           </div>
         )}
-      </div>
-      <div className="p-3">
-        <div className="line-clamp-1 text-sm font-semibold text-foreground">{p.name}</div>
         {p.description && (
           <div className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{p.description}</div>
         )}
