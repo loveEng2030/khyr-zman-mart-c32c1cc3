@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { memo, useEffect, useMemo, useState } from "react";
-import { ShoppingCart, Plus, Search, Truck, ShieldCheck, Clock, Star, Sparkles } from "lucide-react";
+import { ShoppingCart, Plus, Search, Truck, ShieldCheck, Clock, Star, Sparkles, Flame } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -8,7 +8,10 @@ import { Input } from "@/components/ui/input";
 import { useCart, type Product } from "@/contexts/CartContext";
 import { CATEGORIES } from "@/lib/categories";
 import { useSoundFx } from "@/contexts/SoundContext";
+import { StarRating } from "@/components/StarRating";
 import { toast } from "sonner";
+
+interface RatingInfo { avg: number; count: number }
 
 export const Route = createFileRoute("/")({
   component: HomePage,
@@ -28,24 +31,59 @@ function HomePage() {
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState<string>("all");
   const [quoteIdx, setQuoteIdx] = useState(0);
+  const [ratings, setRatings] = useState<Record<string, RatingInfo>>({});
+  const [bestSellers, setBestSellers] = useState<string[]>([]); // top product ids
   const { count } = useCart();
 
   useEffect(() => {
-    supabase
-      .from("products")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .then(({ data, error }) => {
-        if (error) toast.error("تعذر تحميل المنتجات");
-        else setProducts((data ?? []) as Product[]);
-        setLoading(false);
+    (async () => {
+      const [{ data: prods, error: pErr }, { data: revs }, { data: orders }] = await Promise.all([
+        supabase.from("products").select("*").order("created_at", { ascending: false }),
+        supabase.from("product_reviews").select("product_id,rating"),
+        supabase.from("orders").select("items,status").in("status", ["pending", "confirmed"]),
+      ]);
+      if (pErr) toast.error("تعذر تحميل المنتجات");
+      else setProducts((prods ?? []) as Product[]);
+
+      // ratings aggregate
+      const map: Record<string, { sum: number; count: number }> = {};
+      (revs ?? []).forEach((r) => {
+        const e = (map[r.product_id] ??= { sum: 0, count: 0 });
+        e.sum += r.rating;
+        e.count += 1;
       });
+      const agg: Record<string, RatingInfo> = {};
+      Object.entries(map).forEach(([k, v]) => (agg[k] = { avg: v.sum / v.count, count: v.count }));
+      setRatings(agg);
+
+      // best sellers from orders.items
+      const counts: Record<string, number> = {};
+      (orders ?? []).forEach((o) => {
+        const items = (o.items as Array<{ id?: string; quantity?: number }> | null) ?? [];
+        items.forEach((it) => {
+          if (!it?.id) return;
+          counts[it.id] = (counts[it.id] ?? 0) + (it.quantity ?? 1);
+        });
+      });
+      const top = Object.entries(counts)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 6)
+        .map(([id]) => id);
+      setBestSellers(top);
+
+      setLoading(false);
+    })();
   }, []);
 
   useEffect(() => {
     const t = setInterval(() => setQuoteIdx((i) => (i + 1) % QUOTES.length), 3500);
     return () => clearInterval(t);
   }, []);
+
+  const bestSellerProducts = useMemo(
+    () => bestSellers.map((id) => products.find((p) => p.id === id)).filter(Boolean) as Product[],
+    [bestSellers, products],
+  );
 
   const filtered = useMemo(() => {
     let list = products;
