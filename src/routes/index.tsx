@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { memo, useEffect, useMemo, useState } from "react";
-import { ShoppingCart, Plus, Search, Truck, ShieldCheck, Clock, Star, Sparkles } from "lucide-react";
+import { ShoppingCart, Plus, Search, Truck, ShieldCheck, Clock, Star, Sparkles, Flame } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -8,7 +8,10 @@ import { Input } from "@/components/ui/input";
 import { useCart, type Product } from "@/contexts/CartContext";
 import { CATEGORIES } from "@/lib/categories";
 import { useSoundFx } from "@/contexts/SoundContext";
+import { StarRating } from "@/components/StarRating";
 import { toast } from "sonner";
+
+interface RatingInfo { avg: number; count: number }
 
 export const Route = createFileRoute("/")({
   component: HomePage,
@@ -28,24 +31,59 @@ function HomePage() {
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState<string>("all");
   const [quoteIdx, setQuoteIdx] = useState(0);
+  const [ratings, setRatings] = useState<Record<string, RatingInfo>>({});
+  const [bestSellers, setBestSellers] = useState<string[]>([]); // top product ids
   const { count } = useCart();
 
   useEffect(() => {
-    supabase
-      .from("products")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .then(({ data, error }) => {
-        if (error) toast.error("تعذر تحميل المنتجات");
-        else setProducts((data ?? []) as Product[]);
-        setLoading(false);
+    (async () => {
+      const [{ data: prods, error: pErr }, { data: revs }, { data: orders }] = await Promise.all([
+        supabase.from("products").select("*").order("created_at", { ascending: false }),
+        supabase.from("product_reviews").select("product_id,rating"),
+        supabase.from("orders").select("items,status").in("status", ["pending", "confirmed"]),
+      ]);
+      if (pErr) toast.error("تعذر تحميل المنتجات");
+      else setProducts((prods ?? []) as Product[]);
+
+      // ratings aggregate
+      const map: Record<string, { sum: number; count: number }> = {};
+      (revs ?? []).forEach((r) => {
+        const e = (map[r.product_id] ??= { sum: 0, count: 0 });
+        e.sum += r.rating;
+        e.count += 1;
       });
+      const agg: Record<string, RatingInfo> = {};
+      Object.entries(map).forEach(([k, v]) => (agg[k] = { avg: v.sum / v.count, count: v.count }));
+      setRatings(agg);
+
+      // best sellers from orders.items
+      const counts: Record<string, number> = {};
+      (orders ?? []).forEach((o) => {
+        const items = (o.items as Array<{ id?: string; quantity?: number }> | null) ?? [];
+        items.forEach((it) => {
+          if (!it?.id) return;
+          counts[it.id] = (counts[it.id] ?? 0) + (it.quantity ?? 1);
+        });
+      });
+      const top = Object.entries(counts)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 6)
+        .map(([id]) => id);
+      setBestSellers(top);
+
+      setLoading(false);
+    })();
   }, []);
 
   useEffect(() => {
     const t = setInterval(() => setQuoteIdx((i) => (i + 1) % QUOTES.length), 3500);
     return () => clearInterval(t);
   }, []);
+
+  const bestSellerProducts = useMemo(
+    () => bestSellers.map((id) => products.find((p) => p.id === id)).filter(Boolean) as Product[],
+    [bestSellers, products],
+  );
 
   const filtered = useMemo(() => {
     let list = products;
@@ -137,6 +175,25 @@ function HomePage() {
         </div>
       </section>
 
+      {/* Best sellers */}
+      {bestSellerProducts.length > 0 && (
+        <section className="container mx-auto px-4 pt-8">
+          <div className="mb-4 flex items-center gap-2">
+            <Flame className="h-5 w-5 text-destructive" />
+            <h2 className="text-xl font-bold text-foreground">الأكثر مبيعاً 🔥</h2>
+          </div>
+          <div className="-mx-4 px-4 overflow-x-auto">
+            <div className="flex gap-3 pb-2 w-max">
+              {bestSellerProducts.map((p) => (
+                <div key={p.id} className="w-40 shrink-0">
+                  <ProductCard product={p} rating={ratings[p.id]} />
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Products */}
       <section id="products" data-tour="catalog" className="container mx-auto px-4 py-8">
         <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -206,7 +263,7 @@ function HomePage() {
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
             {filtered.map((p, i) => (
-              <ProductCard key={p.id} product={p} firstAddTour={i === 0} />
+              <ProductCard key={p.id} product={p} firstAddTour={i === 0} rating={ratings[p.id]} />
             ))}
           </div>
         )}
@@ -226,15 +283,19 @@ function HomePage() {
 const ProductCard = memo(function ProductCard({
   product: p,
   firstAddTour,
+  rating,
 }: {
   product: Product;
   firstAddTour?: boolean;
+  rating?: RatingInfo;
 }) {
   const { add } = useCart();
   const { playPop } = useSoundFx();
   const hasDiscount = !!p.original_price && Number(p.original_price) > Number(p.price);
 
-  const handleAdd = () => {
+  const handleAdd = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
     add(p);
     playPop();
     toast.success(`تمت إضافة ${p.name}`);
@@ -242,25 +303,34 @@ const ProductCard = memo(function ProductCard({
 
   return (
     <Card className="group overflow-hidden border-border bg-card transition-shadow duration-200 hover:shadow-[var(--shadow-soft)] hover:border-primary/30">
-      <div className="relative aspect-square overflow-hidden bg-muted">
-        {p.image_url ? (
-          <img
-            src={p.image_url}
-            alt={p.name}
-            loading="lazy"
-            decoding="async"
-            width={400}
-            height={400}
-            className="h-full w-full object-cover"
-          />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center text-muted-foreground">
-            <ShoppingCart className="h-10 w-10" />
+      <Link to="/product/$id" params={{ id: p.id }} className="block">
+        <div className="relative aspect-square overflow-hidden bg-muted">
+          {p.image_url ? (
+            <img
+              src={p.image_url}
+              alt={p.name}
+              loading="lazy"
+              decoding="async"
+              width={400}
+              height={400}
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center text-muted-foreground">
+              <ShoppingCart className="h-10 w-10" />
+            </div>
+          )}
+        </div>
+      </Link>
+      <div className="p-3">
+        <Link to="/product/$id" params={{ id: p.id }} className="block hover:text-primary">
+          <div className="line-clamp-1 text-sm font-semibold text-foreground">{p.name}</div>
+        </Link>
+        {rating && rating.count > 0 && (
+          <div className="mt-1">
+            <StarRating value={rating.avg} size={12} showValue count={rating.count} />
           </div>
         )}
-      </div>
-      <div className="p-3">
-        <div className="line-clamp-1 text-sm font-semibold text-foreground">{p.name}</div>
         {p.description && (
           <div className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{p.description}</div>
         )}
