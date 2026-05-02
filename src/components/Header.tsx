@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { motion, AnimatePresence } from "framer-motion";
-import { Moon, Sun, ShoppingCart, LogOut, User as UserIcon, LayoutDashboard, Volume2, VolumeX, MessageCircle } from "lucide-react";
+import { Moon, Sun, ShoppingCart, LogOut, User as UserIcon, LayoutDashboard, Volume2, VolumeX, MessageCircle, Package } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useTheme } from "@/contexts/ThemeContext";
@@ -78,6 +78,14 @@ export function Header() {
               </AnimatePresence>
             </Button>
           </Link>
+
+          {user && !isAdmin && (
+            <Link to="/my-orders">
+              <Button variant="ghost" size="icon" aria-label="طلباتي">
+                <Package className="h-5 w-5" />
+              </Button>
+            </Link>
+          )}
 
           {isAdmin && (
             <Link to="/admin">
