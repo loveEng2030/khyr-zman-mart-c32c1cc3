@@ -175,6 +175,25 @@ function HomePage() {
         </div>
       </section>
 
+      {/* Best sellers */}
+      {bestSellerProducts.length > 0 && (
+        <section className="container mx-auto px-4 pt-8">
+          <div className="mb-4 flex items-center gap-2">
+            <Flame className="h-5 w-5 text-destructive" />
+            <h2 className="text-xl font-bold text-foreground">الأكثر مبيعاً 🔥</h2>
+          </div>
+          <div className="-mx-4 px-4 overflow-x-auto">
+            <div className="flex gap-3 pb-2 w-max">
+              {bestSellerProducts.map((p) => (
+                <div key={p.id} className="w-40 shrink-0">
+                  <ProductCard product={p} rating={ratings[p.id]} />
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Products */}
       <section id="products" data-tour="catalog" className="container mx-auto px-4 py-8">
         <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -244,7 +263,7 @@ function HomePage() {
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
             {filtered.map((p, i) => (
-              <ProductCard key={p.id} product={p} firstAddTour={i === 0} />
+              <ProductCard key={p.id} product={p} firstAddTour={i === 0} rating={ratings[p.id]} />
             ))}
           </div>
         )}
