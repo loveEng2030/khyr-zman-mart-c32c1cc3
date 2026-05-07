@@ -16,6 +16,17 @@ export function OrderStatusNotifier() {
   useEffect(() => {
     if (!user) return;
 
+    // Request browser notification permission once
+    if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "default") {
+      Notification.requestPermission().catch(() => { /* noop */ });
+    }
+
+    const notify = (title: string, body: string) => {
+      if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted") {
+        try { new Notification(title, { body, icon: "/icon-192.png", badge: "/icon-192.png" }); } catch { /* noop */ }
+      }
+    };
+
     // Seed current statuses so we don't fire toasts on initial load
     supabase
       .from("orders")
@@ -43,11 +54,13 @@ export function OrderStatusNotifier() {
               description: "هنبدأ تحضيره ونوصلهولك في أسرع وقت",
               duration: 8000,
             });
+            notify("✅ تم تأكيد طلبك", `طلبك ${short} تم تأكيده وجاري التحضير`);
           } else if (row.status === "cancelled") {
             toast.error(`❌ تم إلغاء طلبك ${short}`, {
               description: "للاستفسار تواصل معانا على واتساب",
               duration: 8000,
             });
+            notify("❌ تم إلغاء طلبك", `طلبك ${short} تم إلغاؤه`);
           }
         },
       )
