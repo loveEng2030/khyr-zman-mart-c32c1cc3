@@ -8,6 +8,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useCart } from "@/contexts/CartContext";
 import { useSoundFx } from "@/contexts/SoundContext";
 import { openWhatsAppApp } from "@/lib/whatsapp";
+import { InstallAppButton } from "@/components/InstallAppButton";
 import logo from "@/assets/logo.webp";
 
 const whatsappMessage = "السلام عليكم عاوز استفسر عن طلب";
