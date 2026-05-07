@@ -12,6 +12,7 @@ import { ChatbotPlaceholder } from "@/components/ChatbotPlaceholder";
 import { OnboardingTour } from "@/components/OnboardingTour";
 import { WelcomeVoice } from "@/components/WelcomeVoice";
 import { OrderStatusNotifier } from "@/components/OrderStatusNotifier";
+import { OfflineProvider } from "@/components/OfflineProvider";
 
 function NotFoundComponent() {
   return (
@@ -97,6 +98,7 @@ function RootComponent() {
               <OnboardingTour />
               <WelcomeVoice />
               <OrderStatusNotifier />
+              <OfflineProvider />
             </div>
             <Toaster position="top-center" richColors />
           </CartProvider>
