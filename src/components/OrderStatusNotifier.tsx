@@ -54,11 +54,13 @@ export function OrderStatusNotifier() {
               description: "هنبدأ تحضيره ونوصلهولك في أسرع وقت",
               duration: 8000,
             });
+            notify("✅ تم تأكيد طلبك", `طلبك ${short} تم تأكيده وجاري التحضير`);
           } else if (row.status === "cancelled") {
             toast.error(`❌ تم إلغاء طلبك ${short}`, {
               description: "للاستفسار تواصل معانا على واتساب",
               duration: 8000,
             });
+            notify("❌ تم إلغاء طلبك", `طلبك ${short} تم إلغاؤه`);
           }
         },
       )
