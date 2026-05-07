@@ -323,6 +323,9 @@ function OrdersAdmin() {
             {o.status !== "cancelled" && (
               <Button size="sm" variant="destructive" onClick={() => updateStatus(o.id, "cancelled")}>إلغاء</Button>
             )}
+            <Button size="sm" variant="outline" className="text-destructive hover:bg-destructive/10" onClick={() => deleteOrder(o.id)}>
+              <Trash2 className="ms-1 h-3 w-3" /> حذف
+            </Button>
           </div>
         </Card>
       ))}
