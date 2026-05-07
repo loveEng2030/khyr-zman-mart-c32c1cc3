@@ -249,6 +249,16 @@ function OrdersAdmin() {
     }
   };
 
+  const deleteOrder = async (id: string) => {
+    if (!confirm("حذف الطلب نهائياً؟ لا يمكن التراجع")) return;
+    const { error } = await supabase.from("orders").delete().eq("id", id);
+    if (error) toast.error(error.message);
+    else {
+      toast.success("تم الحذف");
+      setOrders((o) => o.filter((x) => x.id !== id));
+    }
+  };
+
   return (
     <div className="mt-4 space-y-3">
       <h2 className="text-lg font-bold">الطلبات ({orders.length})</h2>
