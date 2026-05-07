@@ -41,6 +41,8 @@ export function Header() {
         </Link>
 
         <div className="flex items-center gap-1.5">
+          <InstallAppButton />
+
           <Button variant="ghost" size="icon" onClick={toggleSound} aria-label={soundOn ? "كتم الصوت" : "تشغيل الصوت"}>
             {soundOn ? <Volume2 className="h-5 w-5" /> : <VolumeX className="h-5 w-5 text-muted-foreground" />}
           </Button>
