@@ -13,6 +13,7 @@ import { OnboardingTour } from "@/components/OnboardingTour";
 import { WelcomeVoice } from "@/components/WelcomeVoice";
 import { OrderStatusNotifier } from "@/components/OrderStatusNotifier";
 import { OfflineProvider } from "@/components/OfflineProvider";
+import { IslamicReminders } from "@/components/IslamicReminders";
 
 function NotFoundComponent() {
   return (
@@ -99,6 +100,7 @@ function RootComponent() {
               <WelcomeVoice />
               <OrderStatusNotifier />
               <OfflineProvider />
+              <IslamicReminders />
             </div>
             <Toaster position="top-center" richColors />
           </CartProvider>
