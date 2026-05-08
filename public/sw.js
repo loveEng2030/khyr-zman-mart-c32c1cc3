@@ -1,5 +1,5 @@
 // Khair Zaman Offline Service Worker
-const VERSION = "v1";
+const VERSION = "v2";
 const STATIC_CACHE = `static-${VERSION}`;
 const PAGES_CACHE = `pages-${VERSION}`;
 const IMAGES_CACHE = `images-${VERSION}`;
@@ -7,6 +7,7 @@ const API_CACHE = `api-${VERSION}`;
 
 const PRECACHE_URLS = [
   "/",
+  "/offline",
   "/manifest.webmanifest",
   "/icon-192.png",
   "/icon-512.png",
@@ -104,8 +105,16 @@ self.addEventListener("fetch", (event) => {
           const cache = await caches.open(PAGES_CACHE);
           const cached = await cache.match(req);
           if (cached) return cached;
+          const offline = await caches.match("/offline");
+          if (offline) return offline;
           const fallback = await caches.match("/");
-          return fallback || new Response("Offline", { status: 503 });
+          return (
+            fallback ||
+            new Response(
+              "<!doctype html><meta charset=utf-8><title>Offline</title><body style=\"font-family:sans-serif;text-align:center;padding:2rem\"><h1>أنت غير متصل</h1><p><a href=\"/offline\">صفحة عدم الاتصال</a></p></body>",
+              { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" } },
+            )
+          );
         }
       })()
     );
