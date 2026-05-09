@@ -1,12 +1,13 @@
 import { Link } from "@tanstack/react-router";
 import { motion, AnimatePresence } from "framer-motion";
-import { Moon, Sun, ShoppingCart, LogOut, User as UserIcon, LayoutDashboard, Volume2, VolumeX, MessageCircle, Package } from "lucide-react";
+import { Moon, Sun, ShoppingCart, LogOut, User as UserIcon, LayoutDashboard, Volume2, VolumeX, MessageCircle, Package, Heart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCart } from "@/contexts/CartContext";
 import { useSoundFx } from "@/contexts/SoundContext";
+import { useFavorites } from "@/contexts/FavoritesContext";
 import { openWhatsAppApp } from "@/lib/whatsapp";
 import { InstallAppButton } from "@/components/InstallAppButton";
 import logo from "@/assets/logo.webp";
@@ -18,6 +19,7 @@ export function Header() {
   const { user, isAdmin, signOut } = useAuth();
   const { count } = useCart();
   const { enabled: soundOn, toggle: toggleSound } = useSoundFx();
+  const { count: favCount } = useFavorites();
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-border bg-background/85 backdrop-blur-md">
@@ -59,6 +61,17 @@ export function Header() {
           <Button variant="ghost" size="icon" onClick={toggle} aria-label="تبديل الوضع">
             {theme === "light" ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
           </Button>
+
+          <Link to="/favorites" aria-label="المفضلة">
+            <Button variant="ghost" size="icon" className="relative">
+              <Heart className={`h-5 w-5 ${favCount > 0 ? "fill-destructive text-destructive" : ""}`} />
+              {favCount > 0 && (
+                <Badge className="absolute -top-1 -end-1 h-5 min-w-5 rounded-full bg-destructive px-1 text-[10px] text-destructive-foreground">
+                  {favCount}
+                </Badge>
+              )}
+            </Button>
+          </Link>
 
           <Link to="/cart" data-tour="cart-icon">
             <Button variant="ghost" size="icon" className="relative" aria-label="السلة">

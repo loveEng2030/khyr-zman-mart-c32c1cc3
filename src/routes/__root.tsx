@@ -5,6 +5,7 @@ import appCss from "../styles.css?url";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { CartProvider } from "@/contexts/CartContext";
+import { FavoritesProvider } from "@/contexts/FavoritesContext";
 import { SoundProvider } from "@/contexts/SoundContext";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
@@ -89,6 +90,7 @@ function RootComponent() {
       <AuthProvider>
         <SoundProvider>
           <CartProvider>
+            <FavoritesProvider>
             <div className="flex min-h-screen flex-col">
               <Header />
               <main className="flex-1">
@@ -102,6 +104,7 @@ function RootComponent() {
               <OfflineProvider />
               <IslamicReminders />
             </div>
+            </FavoritesProvider>
             <Toaster position="top-center" richColors />
           </CartProvider>
         </SoundProvider>

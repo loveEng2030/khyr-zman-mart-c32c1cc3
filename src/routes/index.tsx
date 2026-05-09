@@ -1,14 +1,16 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { memo, useEffect, useMemo, useState } from "react";
-import { ShoppingCart, Plus, Search, Truck, ShieldCheck, Clock, Star, Sparkles, Flame } from "lucide-react";
+import { ShoppingCart, Plus, Search, Truck, ShieldCheck, Clock, Star, Sparkles, Flame, Heart } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useCart, type Product } from "@/contexts/CartContext";
+import { useFavorites } from "@/contexts/FavoritesContext";
 import { CATEGORIES } from "@/lib/categories";
 import { useSoundFx } from "@/contexts/SoundContext";
 import { StarRating } from "@/components/StarRating";
+import { VoiceSearchButton } from "@/components/VoiceSearchButton";
 import { toast } from "sonner";
 
 interface RatingInfo { avg: number; count: number }
@@ -202,14 +204,17 @@ function HomePage() {
             <h2 className="text-xl font-bold text-foreground">منتجاتنا</h2>
             <span className="text-xs text-muted-foreground">({filtered.length})</span>
           </div>
-          <div data-tour="search-bar" className="relative w-full sm:max-w-xs">
-            <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="ابحث عن منتج..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pr-9"
-            />
+          <div data-tour="search-bar" className="relative w-full sm:max-w-xs flex items-center gap-1">
+            <div className="relative flex-1">
+              <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="ابحث عن منتج..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="pr-9"
+              />
+            </div>
+            <VoiceSearchButton onResult={(t) => setSearch(t)} />
           </div>
         </div>
 
@@ -291,6 +296,8 @@ const ProductCard = memo(function ProductCard({
 }) {
   const { add } = useCart();
   const { playPop } = useSoundFx();
+  const { isFav, toggle: toggleFav } = useFavorites();
+  const fav = isFav(p.id);
   const hasDiscount = !!p.original_price && Number(p.original_price) > Number(p.price);
 
   const handleAdd = (e: React.MouseEvent) => {
@@ -301,10 +308,23 @@ const ProductCard = memo(function ProductCard({
     toast.success(`تمت إضافة ${p.name}`);
   };
 
+  const handleFav = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    toggleFav(p.id);
+  };
+
   return (
     <Card className="group overflow-hidden border-border bg-card transition-shadow duration-200 hover:shadow-[var(--shadow-soft)] hover:border-primary/30">
       <Link to="/product/$id" params={{ id: p.id }} className="block">
         <div className="relative aspect-square overflow-hidden bg-muted">
+          <button
+            onClick={handleFav}
+            aria-label={fav ? "إزالة من المفضلة" : "إضافة للمفضلة"}
+            className="absolute top-1.5 left-1.5 z-10 grid h-8 w-8 place-items-center rounded-full bg-background/80 backdrop-blur-sm shadow-sm transition-transform active:scale-90 hover:scale-110"
+          >
+            <Heart className={`h-4 w-4 ${fav ? "fill-destructive text-destructive" : "text-muted-foreground"}`} />
+          </button>
           {p.image_url ? (
             <img
               src={p.image_url}
