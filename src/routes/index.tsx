@@ -296,6 +296,8 @@ const ProductCard = memo(function ProductCard({
 }) {
   const { add } = useCart();
   const { playPop } = useSoundFx();
+  const { isFav, toggle: toggleFav } = useFavorites();
+  const fav = isFav(p.id);
   const hasDiscount = !!p.original_price && Number(p.original_price) > Number(p.price);
 
   const handleAdd = (e: React.MouseEvent) => {
@@ -306,10 +308,23 @@ const ProductCard = memo(function ProductCard({
     toast.success(`تمت إضافة ${p.name}`);
   };
 
+  const handleFav = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    toggleFav(p.id);
+  };
+
   return (
     <Card className="group overflow-hidden border-border bg-card transition-shadow duration-200 hover:shadow-[var(--shadow-soft)] hover:border-primary/30">
       <Link to="/product/$id" params={{ id: p.id }} className="block">
         <div className="relative aspect-square overflow-hidden bg-muted">
+          <button
+            onClick={handleFav}
+            aria-label={fav ? "إزالة من المفضلة" : "إضافة للمفضلة"}
+            className="absolute top-1.5 left-1.5 z-10 grid h-8 w-8 place-items-center rounded-full bg-background/80 backdrop-blur-sm shadow-sm transition-transform active:scale-90 hover:scale-110"
+          >
+            <Heart className={`h-4 w-4 ${fav ? "fill-destructive text-destructive" : "text-muted-foreground"}`} />
+          </button>
           {p.image_url ? (
             <img
               src={p.image_url}
