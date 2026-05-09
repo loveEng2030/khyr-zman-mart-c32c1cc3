@@ -4,7 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 
 const CreateOrderInput = z.object({
-  access_token: z.string().min(10),
+  access_token: z.string().min(10).optional().nullable(),
   customer_name: z.string().trim().min(1).max(120),
   phone: z.string().trim().min(5).max(30),
   address: z.string().trim().min(3).max(500),
@@ -29,22 +29,28 @@ export const createOrder = createServerFn({ method: "POST" })
       throw new Error("Server is missing Supabase configuration");
     }
 
-    // Authenticated client scoped to the calling user — RLS applies as that user.
+    let userId: string | null = null;
+    const headers: Record<string, string> = {};
+
+    if (data.access_token) {
+      headers.Authorization = `Bearer ${data.access_token}`;
+    }
+
     const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-      global: { headers: { Authorization: `Bearer ${data.access_token}` } },
+      global: { headers },
       auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
     });
 
-    // Verify the token and resolve the user id server-side.
-    const { data: claimsData, error: claimsErr } = await supabase.auth.getClaims(
-      data.access_token,
-    );
-    if (claimsErr || !claimsData?.claims?.sub) {
-      throw new Error("Unauthorized");
+    if (data.access_token) {
+      const { data: claimsData, error: claimsErr } = await supabase.auth.getClaims(
+        data.access_token,
+      );
+      if (claimsErr || !claimsData?.claims?.sub) {
+        throw new Error("Unauthorized");
+      }
+      userId = claimsData.claims.sub;
     }
-    const userId = claimsData.claims.sub;
 
-    // Server-side price lookup — never trust client-supplied prices/totals.
     const ids = data.items.map((i) => i.id);
     const { data: products, error: prodErr } = await supabase
       .from("products")
