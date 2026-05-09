@@ -24,7 +24,7 @@ export const Route = createFileRoute("/checkout")({
 
 function CheckoutPage() {
   const { items, total, clear } = useCart();
-  const { user, loading: authLoading } = useAuth();
+  const { user } = useAuth();
   const navigate = useNavigate();
 
   const [name, setName] = useState("");
@@ -34,13 +34,6 @@ function CheckoutPage() {
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
   const [paid, setPaid] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-
-  if (!authLoading && !user) {
-    if (typeof window !== "undefined") {
-      navigate({ to: "/auth", search: { redirect: "/checkout" } });
-    }
-    return null;
-  }
 
   if (items.length === 0) {
     return (
@@ -118,24 +111,31 @@ ${locationLine}
       if (!paid) return toast.error("يجب الدفع أولاً عبر فودافون كاش");
       if (!receiptFile) return toast.error("يجب رفع صورة إيصال الدفع لإتمام الطلب");
     }
-    if (!user) return toast.error("يجب تسجيل الدخول");
 
     setSubmitting(true);
     try {
       let receipt_url = "";
+      let access_token: string | null = null;
+
+      if (user) {
+        const { data: sessionData } = await supabase.auth.getSession();
+        access_token = sessionData.session?.access_token ?? null;
+      }
+
       if (paymentMethod === "vodafone" && receiptFile) {
-        const ext = receiptFile.name.split(".").pop() || "jpg";
-        const filename = `${user.id}/${Date.now()}.${ext}`;
-        const { error: upErr } = await supabase.storage.from("receipts").upload(filename, receiptFile);
-        if (upErr) throw upErr;
-        receipt_url = filename;
+        if (user) {
+          const ext = receiptFile.name.split(".").pop() || "jpg";
+          const filename = `${user.id}/${Date.now()}.${ext}`;
+          const { error: upErr } = await supabase.storage.from("receipts").upload(filename, receiptFile);
+          if (upErr) throw upErr;
+          receipt_url = filename;
+        } else {
+          // Guest: receipt sent via WhatsApp instead of upload
+          receipt_url = "GUEST_RECEIPT_VIA_WHATSAPP";
+        }
       } else {
         receipt_url = "CASH_ON_DELIVERY";
       }
-
-      const { data: sessionData } = await supabase.auth.getSession();
-      const access_token = sessionData.session?.access_token;
-      if (!access_token) throw new Error("انتهت الجلسة، سجّل الدخول مرة أخرى");
 
       await createOrder({
         data: {
