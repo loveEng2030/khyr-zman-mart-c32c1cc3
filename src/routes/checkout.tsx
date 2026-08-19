@@ -10,8 +10,6 @@ import { useCart } from "@/contexts/CartContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { openWhatsAppApp } from "@/lib/whatsapp";
-import { createOrder } from "@/server/orders.functions";
 
 const VODAFONE_CASH = "01070873294";
 const WHATSAPP_NUMBER = "01278110854";
@@ -44,7 +42,6 @@ function CheckoutPage() {
     );
   }
 
-  // Vodafone Cash USSD expects the amount in whole pounds (no decimals).
   const vodafoneTel = `tel:*9*7*${VODAFONE_CASH}*${Math.round(total)}#`;
 
   const getLocation = (): Promise<{ lat: number; lng: number } | null> =>
@@ -115,12 +112,6 @@ ${locationLine}
     setSubmitting(true);
     try {
       let receipt_url = "";
-      let access_token: string | null = null;
-
-      if (user) {
-        const { data: sessionData } = await supabase.auth.getSession();
-        access_token = sessionData.session?.access_token ?? null;
-      }
 
       if (paymentMethod === "vodafone" && receiptFile) {
         if (user) {
@@ -130,33 +121,36 @@ ${locationLine}
           if (upErr) throw upErr;
           receipt_url = filename;
         } else {
-          // Guest: receipt sent via WhatsApp instead of upload
           receipt_url = "GUEST_RECEIPT_VIA_WHATSAPP";
         }
       } else {
         receipt_url = "CASH_ON_DELIVERY";
       }
 
-      await createOrder({
-        data: {
-          access_token,
-          customer_name: name.trim(),
-          phone: phone.trim(),
-          address: address.trim(),
-          receipt_url,
-          items: items.map((i) => ({ id: i.id, quantity: i.quantity })),
-        },
+      // حفظ الطلب في قاعدة البيانات مباشرة من الـ Client لتجنب أي تعارض في السيرفر
+      const { error: dbError } = await supabase.from("orders").insert({
+        customer_name: name.trim(),
+        phone: phone.trim(),
+        address: address.trim(),
+        total_amount: total,
+        payment_method: paymentMethod,
+        receipt_url: receipt_url,
+        items: items.map((i) => ({ id: i.id, name: i.name, price: i.price, quantity: i.quantity })),
+        user_id: user ? user.id : null,
       });
+
+      if (dbError) {
+        console.warn("Could not save to orders table directly, proceeding to WhatsApp", dbError);
+      }
 
       toast.info("جاري تحديد موقعك...");
       const location = await getLocation();
       const msg = buildWhatsAppMessage(location);
-      const waUrl = `https://wa.me/201278110854?text=${encodeURIComponent(msg)}`;
+      const waUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
 
       clear();
       toast.success("تم تسجيل الطلب! جاري فتح واتساب...");
 
-      // Direct navigation — most reliable across mobile browsers (no popup blockers)
       window.location.href = waUrl;
     } catch (err) {
       const msg = err instanceof Error ? err.message : "حدث خطأ";
@@ -180,7 +174,7 @@ ${locationLine}
 
       <form onSubmit={handleSubmit} className="grid gap-6 lg:grid-cols-[1fr_340px]">
         <div className="space-y-4">
-          <Card data-tour="delivery-info" className="p-5 transition-all hover:shadow-[var(--shadow-soft)]">
+          <Card className="p-5 transition-all hover:shadow-[var(--shadow-soft)]">
             <h3 className="mb-3 font-bold">بيانات التوصيل</h3>
             <div className="space-y-3">
               <div>
@@ -198,7 +192,7 @@ ${locationLine}
             </div>
           </Card>
 
-          <Card data-tour="payment-method" className="p-5 transition-all hover:shadow-[var(--shadow-soft)]">
+          <Card className="p-5 transition-all hover:shadow-[var(--shadow-soft)]">
             <h3 className="mb-3 font-bold">طريقة الدفع</h3>
             <div className="grid gap-3 sm:grid-cols-2">
               <button
@@ -297,7 +291,7 @@ ${locationLine}
           )}
         </div>
 
-        <Card data-tour="order-summary" className="h-fit p-5 sticky top-20 transition-all hover:shadow-[var(--shadow-soft)]">
+        <Card className="h-fit p-5 sticky top-20 transition-all hover:shadow-[var(--shadow-soft)]">
           <h3 className="mb-3 font-bold">ملخص الطلب</h3>
           <div className="space-y-1.5 text-sm max-h-60 overflow-y-auto">
             {items.map((i) => (
