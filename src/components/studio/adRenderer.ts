@@ -120,9 +120,9 @@ function drawCard(ctx: CanvasRenderingContext2D, it: AdItem, img: HTMLImageEleme
   }
   // name + size
   ctx.fillStyle = C.ink; fitText(ctx, it.name, w - 24, big ? 54 : Math.min(34, w / 9), 900);
-  const ny = y + 12 + imgH + nameH * 0.38;
+  const ny = y + 12 + imgH + nameH * 0.3;
   ctx.fillText(it.name, x + w / 2, ny);
-  if (it.size) { ctx.fillStyle = C.green; fitText(ctx, it.size, w - 24, big ? 34 : Math.min(24, w / 12), 700); ctx.fillText(it.size, x + w / 2, ny + nameH * 0.42); }
+  if (it.size) { ctx.fillStyle = C.green; fitText(ctx, it.size, w - 24, big ? 34 : Math.min(24, w / 12), 700); ctx.fillText(it.size, x + w / 2, ny + nameH * 0.55); }
   // prices
   const py = y + h - priceH - 8;
   const hasOld = !!it.oldPrice && Number(it.oldPrice) > Number(it.price);
