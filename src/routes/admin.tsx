@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Plus, Edit, Trash2, Package, ClipboardList, ExternalLink } from "lucide-react";
+import { Plus, Edit, Trash2, Package, ClipboardList, ExternalLink, Megaphone } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,6 +13,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { CATEGORIES, getCategoryLabel, getCategoryEmoji } from "@/lib/categories";
 import { toast } from "sonner";
+import { MarketingStudio } from "@/components/studio/MarketingStudio";
 
 export const Route = createFileRoute("/admin")({
   component: AdminPage,
@@ -73,9 +74,11 @@ function AdminPage() {
         <TabsList>
           <TabsTrigger value="products"><Package className="ms-1 h-4 w-4" /> المنتجات</TabsTrigger>
           <TabsTrigger value="orders"><ClipboardList className="ms-1 h-4 w-4" /> الطلبات</TabsTrigger>
+          <TabsTrigger value="studio"><Megaphone className="ms-1 h-4 w-4" /> استوديو الإعلانات</TabsTrigger>
         </TabsList>
         <TabsContent value="products"><ProductsAdmin /></TabsContent>
         <TabsContent value="orders"><OrdersAdmin /></TabsContent>
+        <TabsContent value="studio"><MarketingStudio /></TabsContent>
       </Tabs>
     </div>
   );

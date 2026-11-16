@@ -133,7 +133,6 @@ ${locationLine}
         phone: phone.trim(),
         address: address.trim(),
         total_amount: total,
-        payment_method: paymentMethod,
         receipt_url: receipt_url,
         items: items.map((i) => ({ id: i.id, name: i.name, price: i.price, quantity: i.quantity })),
         user_id: user ? user.id : null,
