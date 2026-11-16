@@ -1,0 +1,215 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowDown, ArrowUp, Copy, Download, RefreshCw, Search, X } from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { supabase } from "@/integrations/supabase/client";
+import { CATEGORIES } from "@/lib/categories";
+import { toast } from "sonner";
+import { buildCaption, renderAd, type AdItem, type AdTemplate, type AdContact } from "./adRenderer";
+
+interface P { id: string; name: string; price: number; original_price: number | null; image_url: string | null; category: string | null }
+
+const TEMPLATES: { value: AdTemplate; label: string; headline: string; max: number }[] = [
+  { value: "single", label: "إعلان منتج واحد", headline: "عروض خير زمان", max: 1 },
+  { value: "group", label: "مجموعة منتجات", headline: "عروض خير زمان", max: 9 },
+  { value: "weekly", label: "عروض الأسبوع", headline: "عروض الأسبوع", max: 9 },
+  { value: "discount", label: "عروض وخصومات", headline: "خصومات خير زمان", max: 9 },
+  { value: "general", label: "إعلان عام للسوبر ماركت", headline: "سوبر ماركت خير زمان", max: 6 },
+];
+const SIZES = [{ v: "1080x1080", l: "مربع 1080×1080" }, { v: "1080x1350", l: "رأسي 1080×1350" }];
+
+export function MarketingStudio() {
+  const [products, setProducts] = useState<P[]>([]);
+  const [q, setQ] = useState("");
+  const [cat, setCat] = useState("all");
+  const [items, setItems] = useState<AdItem[]>([]);
+  const [template, setTemplate] = useState<AdTemplate>("group");
+  const [size, setSize] = useState("1080x1350");
+  const [brand, setBrand] = useState("خير زمان");
+  const [headline, setHeadline] = useState("عروض خير زمان");
+  const [tagline, setTagline] = useState("إدارة: ابو عمر سامح");
+  const [contact, setContact] = useState<AdContact>({
+    phone: "01278110854", whatsapp: "01278110854",
+    facebook: "facebook.com/khyr.zman.288094", address: "",
+  });
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [caption, setCaption] = useState("");
+
+  const load = async () => {
+    const { data, error } = await supabase.from("products").select("id,name,price,original_price,image_url,category").order("name");
+    if (error) return toast.error("تعذر تحميل المنتجات");
+    const list = (data ?? []) as P[];
+    setProducts(list);
+    // refresh prices/images of already selected items
+    setItems((prev) => prev.map((it) => {
+      const p = list.find((x) => x.id === it.id);
+      return p ? { ...it, imageUrl: p.image_url } : it;
+    }));
+  };
+  useEffect(() => { load(); }, []);
+
+  const tpl = TEMPLATES.find((t) => t.value === template)!;
+  const filtered = useMemo(() => products.filter((p) =>
+    (cat === "all" || p.category === cat) && p.name.includes(q.trim())), [products, q, cat]);
+
+  const toggle = (p: P) => {
+    if (items.some((i) => i.id === p.id)) return setItems(items.filter((i) => i.id !== p.id));
+    if (items.length >= tpl.max) return toast.error(`هذا القالب يسمح بـ ${tpl.max} منتج كحد أقصى`);
+    setItems([...items, {
+      id: p.id, name: p.name, price: String(Number(p.price)),
+      oldPrice: p.original_price ? String(Number(p.original_price)) : "", size: "", imageUrl: p.image_url,
+    }]);
+  };
+  const update = (id: string, patch: Partial<AdItem>) => setItems(items.map((i) => (i.id === id ? { ...i, ...patch } : i)));
+  const move = (idx: number, d: number) => {
+    const j = idx + d; if (j < 0 || j >= items.length) return;
+    const n = [...items]; [n[idx], n[j]] = [n[j], n[idx]]; setItems(n);
+  };
+  const changeTemplate = (v: AdTemplate) => {
+    const t = TEMPLATES.find((x) => x.value === v)!;
+    setTemplate(v); setHeadline(t.headline);
+    if (items.length > t.max) setItems(items.slice(0, t.max));
+  };
+
+  const [w, h] = size.split("x").map(Number);
+  const opts = { template, width: w, height: h, brand, headline, tagline, items, contact };
+
+  useEffect(() => {
+    const t = setTimeout(() => { if (canvasRef.current) renderAd(canvasRef.current, opts).catch(() => {}); }, 150);
+    setCaption(buildCaption(opts));
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [JSON.stringify(opts)]);
+
+  const missingImg = items.filter((i) => !i.imageUrl);
+  const download = async () => {
+    if (template !== "general" && items.length === 0) return toast.error("اختر منتجًا واحدًا على الأقل");
+    if (missingImg.length) return toast.error(`منتجات بدون صورة: ${missingImg.map((i) => i.name).join("، ")}`);
+    const c = canvasRef.current!;
+    await renderAd(c, opts);
+    c.toBlob((blob) => {
+      if (!blob) return toast.error("تعذر إنشاء الصورة");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `khair-zaman-${template}-${Date.now()}.png`;
+      a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      toast.success("تم تنزيل الإعلان ✅");
+    }, "image/png");
+  };
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(caption); toast.success("تم نسخ المنشور"); }
+    catch { toast.error("تعذر النسخ، انسخ النص يدويًا"); }
+  };
+
+  return (
+    <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_1.1fr]" dir="rtl">
+      <div className="space-y-4">
+        <Card className="p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="font-bold">1. اختر المنتجات ({items.length}/{tpl.max})</h3>
+            <Button size="sm" variant="outline" onClick={load}><RefreshCw className="ms-1 h-4 w-4" /> تحديث</Button>
+          </div>
+          <div className="flex gap-2">
+            <div className="relative flex-1">
+              <Search className="absolute end-2 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث باسم المنتج" />
+            </div>
+            <Select value={cat} onValueChange={setCat}>
+              <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">كل التصنيفات</SelectItem>
+                {CATEGORIES.map((c) => <SelectItem key={c.value} value={c.value}>{c.emoji} {c.label}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="grid max-h-72 grid-cols-3 gap-2 overflow-y-auto sm:grid-cols-4">
+            {filtered.map((p) => {
+              const on = items.some((i) => i.id === p.id);
+              return (
+                <button key={p.id} onClick={() => toggle(p)}
+                  className={`rounded-lg border-2 p-1 text-xs transition ${on ? "border-primary bg-primary/10" : "border-border"}`}>
+                  <div className="aspect-square bg-muted rounded">
+                    {p.image_url ? <img src={p.image_url} alt={p.name} loading="lazy" className="h-full w-full object-contain" />
+                      : <div className="flex h-full items-center justify-center text-destructive">بدون صورة</div>}
+                  </div>
+                  <div className="mt-1 line-clamp-1 font-semibold">{p.name}</div>
+                  <div className="text-primary">{Number(p.price)} ج</div>
+                </button>
+              );
+            })}
+          </div>
+        </Card>
+
+        <Card className="p-4 space-y-3">
+          <h3 className="font-bold">2. القالب والمقاس</h3>
+          <div className="grid grid-cols-2 gap-2">
+            <Select value={template} onValueChange={(v) => changeTemplate(v as AdTemplate)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>{TEMPLATES.map((t) => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}</SelectContent>
+            </Select>
+            <Select value={size} onValueChange={setSize}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>{SIZES.map((s) => <SelectItem key={s.v} value={s.v}>{s.l}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-3">
+            <div><Label>الاسم بالأعلى</Label><Input value={brand} onChange={(e) => setBrand(e.target.value)} /></div>
+            <div><Label>العنوان (الشريط الأحمر)</Label><Input value={headline} onChange={(e) => setHeadline(e.target.value)} /></div>
+            <div><Label>عبارة تسويقية</Label><Input value={tagline} onChange={(e) => setTagline(e.target.value)} /></div>
+          </div>
+        </Card>
+
+        {items.length > 0 && (
+          <Card className="p-4 space-y-2">
+            <h3 className="font-bold">3. عدّل الأسعار والنصوص</h3>
+            {items.map((it, idx) => (
+              <div key={it.id} className="rounded-lg border p-2 space-y-2">
+                <div className="flex items-center gap-1">
+                  <Input value={it.name} onChange={(e) => update(it.id, { name: e.target.value })} className="flex-1" />
+                  <Button size="icon" variant="ghost" onClick={() => move(idx, -1)} aria-label="لأعلى"><ArrowUp className="h-4 w-4" /></Button>
+                  <Button size="icon" variant="ghost" onClick={() => move(idx, 1)} aria-label="لأسفل"><ArrowDown className="h-4 w-4" /></Button>
+                  <Button size="icon" variant="ghost" onClick={() => setItems(items.filter((i) => i.id !== it.id))} aria-label="إزالة"><X className="h-4 w-4" /></Button>
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <div><Label className="text-xs">السعر الحالي</Label><Input inputMode="decimal" value={it.price} onChange={(e) => update(it.id, { price: e.target.value })} /></div>
+                  <div><Label className="text-xs">السعر القديم</Label><Input inputMode="decimal" value={it.oldPrice} onChange={(e) => update(it.id, { oldPrice: e.target.value })} placeholder="اختياري" /></div>
+                  <div><Label className="text-xs">الوزن/العبوة</Label><Input value={it.size} onChange={(e) => update(it.id, { size: e.target.value })} placeholder="مثلاً 1 كجم" /></div>
+                </div>
+                {!it.imageUrl && <p className="text-xs text-destructive">⚠️ هذا المنتج بدون صورة — أضف صورة من تبويب المنتجات</p>}
+              </div>
+            ))}
+          </Card>
+        )}
+
+        <Card className="p-4 space-y-2">
+          <h3 className="font-bold">بيانات التواصل في الإعلان</h3>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <div><Label className="text-xs">رقم الاتصال</Label><Input value={contact.phone} onChange={(e) => setContact({ ...contact, phone: e.target.value })} /></div>
+            <div><Label className="text-xs">واتساب</Label><Input value={contact.whatsapp} onChange={(e) => setContact({ ...contact, whatsapp: e.target.value })} /></div>
+            <div><Label className="text-xs">فيسبوك</Label><Input value={contact.facebook} onChange={(e) => setContact({ ...contact, facebook: e.target.value })} /></div>
+            <div><Label className="text-xs">العنوان</Label><Input value={contact.address} onChange={(e) => setContact({ ...contact, address: e.target.value })} placeholder="اكتب عنوان المحل" /></div>
+          </div>
+        </Card>
+      </div>
+
+      <div className="space-y-4 lg:sticky lg:top-20 lg:self-start">
+        <Card className="p-3">
+          <h3 className="mb-2 font-bold">4. المعاينة (نفس الصورة النهائية)</h3>
+          <canvas ref={canvasRef} className="mx-auto h-auto w-full max-w-md rounded-lg border" />
+          <Button className="mt-3 w-full" size="lg" onClick={download}>
+            <Download className="ms-1 h-5 w-5" /> إنشاء الإعلان وتنزيل PNG
+          </Button>
+        </Card>
+        <Card className="p-3 space-y-2">
+          <h3 className="font-bold">5. نص المنشور</h3>
+          <Textarea value={caption} onChange={(e) => setCaption(e.target.value)} rows={10} />
+          <Button variant="secondary" className="w-full" onClick={copy}><Copy className="ms-1 h-4 w-4" /> نسخ المنشور</Button>
+        </Card>
+      </div>
+    </div>
+  );
+}
