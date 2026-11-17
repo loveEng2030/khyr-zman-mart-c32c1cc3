@@ -51,13 +51,11 @@ export const createOrder = createServerFn({ method: "POST" })
       userId = claimsData.claims.sub;
     }
 
-    const ids = data.items.map((i) => i.id);
-    const { data: products, error: prodErr } = await supabase
-      .from("products")
-      .select("id, name, price")
-      .in("id", ids);
+    const ids = [...new Set(data.items.map((i) => i.id))];
+    const { data: catalog, error: prodErr } = await supabase.rpc("get_catalog_products");
 
     if (prodErr) throw new Error(prodErr.message);
+    const products = (catalog ?? []).filter((product) => ids.includes(product.id));
     if (!products || products.length !== ids.length) {
       throw new Error("Some products no longer exist");
     }
@@ -76,7 +74,8 @@ export const createOrder = createServerFn({ method: "POST" })
 
     if (total <= 0) throw new Error("Invalid order total");
 
-    const { error: insErr } = await supabase.from("orders").insert({
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error: insErr } = await supabaseAdmin.from("orders").insert({
       user_id: userId,
       customer_name: data.customer_name,
       phone: data.phone,

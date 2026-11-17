@@ -40,9 +40,9 @@ export function MarketingStudio() {
   const [caption, setCaption] = useState("");
 
   const load = async () => {
-    const { data, error } = await supabase.from("products").select("id,name,price,original_price,image_url,category").order("name");
+    const { data, error } = await supabase.rpc("get_catalog_products");
     if (error) return toast.error("تعذر تحميل المنتجات");
-    const list = (data ?? []) as P[];
+    const list = ((data ?? []) as P[]).sort((a, b) => a.name.localeCompare(b.name));
     setProducts(list);
     // refresh prices/images of already selected items
     setItems((prev) => prev.map((it) => {

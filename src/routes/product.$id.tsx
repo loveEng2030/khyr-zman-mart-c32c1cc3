@@ -31,6 +31,7 @@ function ProductPage() {
   const { add } = useCart();
   const [product, setProduct] = useState<Product | null>(null);
   const [reviews, setReviews] = useState<Review[]>([]);
+  const [myReview, setMyReview] = useState<Review | null>(null);
   const [loading, setLoading] = useState(true);
 
   // form state
@@ -40,24 +41,31 @@ function ProductPage() {
 
   const loadAll = async () => {
     setLoading(true);
-    const [{ data: p }, { data: r }] = await Promise.all([
-      supabase.from("products").select("*").eq("id", id).maybeSingle(),
-      supabase
-        .from("product_reviews")
-        .select("*")
-        .eq("product_id", id)
-        .order("created_at", { ascending: false }),
+    const [{ data: catalog }, { data: publicReviews }] = await Promise.all([
+      supabase.rpc("get_catalog_products"),
+      supabase.rpc("get_public_product_reviews", { _product_id: id }),
     ]);
-    setProduct(p as Product | null);
-    setReviews((r ?? []) as Review[]);
+    const ownReviewResult = user
+      ? await supabase.from("product_reviews").select("*").eq("product_id", id).eq("user_id", user.id).maybeSingle()
+      : { data: null };
+    const own = (ownReviewResult.data as Review | null) ?? null;
+    const publicRows = (publicReviews ?? []).map((row) => ({ ...row, user_id: "" })) as Review[];
+    if (own) {
+      const existing = publicRows.findIndex((row) => row.id === own.id);
+      if (existing >= 0) publicRows[existing] = own;
+      else publicRows.unshift(own);
+    }
+    setProduct(((catalog ?? []).find((row) => row.id === id) as Product | undefined) ?? null);
+    setReviews(publicRows);
+    setMyReview(own);
     setLoading(false);
 
-    if (user) {
-      const mine = (r ?? []).find((x) => x.user_id === user.id);
-      if (mine) {
-        setMyRating(mine.rating);
-        setMyComment(mine.comment ?? "");
-      }
+    if (own) {
+      setMyRating(own.rating);
+      setMyComment(own.comment ?? "");
+    } else {
+      setMyRating(0);
+      setMyComment("");
     }
   };
 
@@ -124,8 +132,6 @@ function ProductPage() {
     );
 
   const hasDiscount = !!product.original_price && Number(product.original_price) > Number(product.price);
-  const myReview = reviews.find((r) => r.user_id === user?.id);
-
   return (
     <div className="container mx-auto px-4 py-6">
       <Link to="/" className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
