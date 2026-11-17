@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useCart } from "@/contexts/CartContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { createOrder } from "@/server/orders.functions";
+import { createOrder } from "@/lib/orders.functions";
 import { toast } from "sonner";
 
 const VODAFONE_CASH = "01070873294";

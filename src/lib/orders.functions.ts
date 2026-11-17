@@ -9,15 +9,10 @@ const CreateOrderInput = z.object({
   phone: z.string().trim().min(5).max(30),
   address: z.string().trim().min(3).max(500),
   receipt_url: z.string().trim().min(1).max(500),
-  items: z
-    .array(
-      z.object({
-        id: z.string().uuid(),
-        quantity: z.number().int().min(1).max(999),
-      }),
-    )
-    .min(1)
-    .max(100),
+  items: z.array(z.object({
+    id: z.string().uuid(),
+    quantity: z.number().int().min(1).max(999),
+  })).min(1).max(100),
 });
 
 export const createOrder = createServerFn({ method: "POST" })
@@ -26,7 +21,7 @@ export const createOrder = createServerFn({ method: "POST" })
     const SUPABASE_URL = process.env.SUPABASE_URL;
     const SUPABASE_PUBLISHABLE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY;
     if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
-      throw new Error("Server is missing Supabase configuration");
+      throw new Error("Server is missing required configuration");
     }
 
     const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
@@ -35,43 +30,35 @@ export const createOrder = createServerFn({ method: "POST" })
 
     let userId: string | null = null;
     if (data.access_token) {
-      const { data: claimsData, error: claimsErr } = await supabase.auth.getClaims(
-        data.access_token,
-      );
-      if (claimsErr || !claimsData?.claims?.sub) {
-        throw new Error("Unauthorized");
-      }
+      const { data: claimsData, error } = await supabase.auth.getClaims(data.access_token);
+      if (error || !claimsData?.claims?.sub) throw new Error("Unauthorized");
       userId = claimsData.claims.sub;
     }
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-
-    const ids = [...new Set(data.items.map((i) => i.id))];
-    const { data: products, error: prodErr } = await supabaseAdmin
+    const ids = [...new Set(data.items.map((item) => item.id))];
+    const { data: products, error: productError } = await supabaseAdmin
       .from("products")
       .select("id, name, price")
       .in("id", ids);
 
-    if (prodErr) throw new Error(prodErr.message);
-    if (!products || products.length !== ids.length) {
-      throw new Error("Some products no longer exist");
-    }
+    if (productError) throw new Error("Unable to verify current product prices");
+    if (!products || products.length !== ids.length) throw new Error("Some products no longer exist");
 
-    const priceMap = new Map(
-      products.map((p) => [p.id, { name: p.name, price: Number(p.price) }]),
-    );
-
+    const productMap = new Map(products.map((product) => [product.id, {
+      name: product.name,
+      price: Number(product.price),
+    }]));
     let total = 0;
-    const itemsForOrder = data.items.map((i) => {
-      const p = priceMap.get(i.id);
-      if (!p) throw new Error(`Unknown product: ${i.id}`);
-      total += p.price * i.quantity;
-      return { id: i.id, name: p.name, price: p.price, quantity: i.quantity };
+    const orderItems = data.items.map((item) => {
+      const product = productMap.get(item.id);
+      if (!product) throw new Error("Unknown product");
+      total += product.price * item.quantity;
+      return { id: item.id, name: product.name, price: product.price, quantity: item.quantity };
     });
-
     if (total <= 0) throw new Error("Invalid order total");
 
-    const { error: insErr } = await supabaseAdmin.from("orders").insert({
+    const { error: insertError } = await supabaseAdmin.from("orders").insert({
       user_id: userId,
       customer_name: data.customer_name,
       phone: data.phone,
@@ -79,10 +66,9 @@ export const createOrder = createServerFn({ method: "POST" })
       total_amount: total,
       status: "pending",
       receipt_url: data.receipt_url,
-      items: itemsForOrder,
+      items: orderItems,
     });
-
-    if (insErr) throw new Error(insErr.message);
+    if (insertError) throw new Error("Unable to save the order");
 
     return { success: true, total };
   });
