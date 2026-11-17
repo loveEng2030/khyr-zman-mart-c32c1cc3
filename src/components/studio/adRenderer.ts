@@ -1,0 +1,192 @@
+// Canvas renderer for Khair Zaman ads. The same function draws the live preview and PNG export.
+export type AdTemplate = "single" | "group" | "weekly" | "discount" | "general";
+export interface AdItem { id: string; name: string; price: string; oldPrice: string; size: string; imageUrl: string | null }
+export interface AdContact { phone: string; whatsapp: string; facebook: string; address: string }
+export interface AdOptions {
+  template: AdTemplate; width: number; height: number;
+  brand: string; headline: string; tagline: string; items: AdItem[]; contact: AdContact;
+}
+
+const C = { green: "#064c27", greenDark: "#043d20", lime: "#f0f28c", gold: "#ffd21f", yellowBorder: "#d8b800", red: "#c91424", card: "#fffdf0", ink: "#124b29", muted: "#e9e9b8" };
+const FONT = "Cairo, Tahoma, sans-serif";
+
+const cache = new Map<string, Promise<HTMLImageElement | null>>();
+export function loadImage(url: string) {
+  let pending = cache.get(url);
+  if (!pending) {
+    pending = new Promise((resolve) => {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = url;
+    });
+    cache.set(url, pending);
+  }
+  return pending;
+}
+
+function rr(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, r);
+}
+function fitText(ctx: CanvasRenderingContext2D, text: string, max: number, size: number, weight = 800) {
+  let s = size;
+  do { ctx.font = `${weight} ${s}px ${FONT}`; s -= 2; } while (ctx.measureText(text).width > max && s > 12);
+}
+
+export async function renderAd(canvas: HTMLCanvasElement, o: AdOptions) {
+  canvas.width = o.width; canvas.height = o.height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Canvas is unavailable");
+  try { await document.fonts.load("900 40px Cairo"); } catch { /* fallback font */ }
+  const W = o.width, H = o.height;
+  ctx.direction = "rtl"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+
+  // Pale lemon background, matching the supplied store flyer.
+  ctx.fillStyle = C.lime; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = C.green; ctx.fillRect(0, 0, W, Math.max(14, H * 0.012));
+
+  const side = W * 0.065;
+  const top = H * 0.018;
+  const brandH = H * 0.105;
+  const ribbonY = top + brandH;
+  const ribbonH = H * 0.074;
+  const taglineH = o.tagline ? H * 0.058 : H * 0.025;
+  const gap = H * 0.014;
+  const footerH = H * 0.17;
+
+  // Large green store name; leave the logo-like headline clean and prominent.
+  ctx.fillStyle = C.green;
+  fitText(ctx, o.brand, W - side * 2, H * 0.083, 900);
+  ctx.fillText(o.brand, W / 2, top + brandH * 0.48);
+
+  // Red rounded title strip.
+  ctx.fillStyle = C.red; rr(ctx, side * 0.8, ribbonY, W - side * 1.6, ribbonH, ribbonH * 0.36); ctx.fill();
+  ctx.fillStyle = C.gold;
+  fitText(ctx, o.headline, W - side * 2.4, ribbonH * 0.61, 900);
+  ctx.fillText(o.headline, W / 2, ribbonY + ribbonH / 2);
+
+  let contentY = ribbonY + ribbonH + gap * 0.65;
+  if (o.tagline) {
+    const labelW = W * 0.66;
+    ctx.fillStyle = C.green; rr(ctx, (W - labelW) / 2, contentY, labelW, taglineH * 0.72, taglineH * 0.22); ctx.fill();
+    ctx.fillStyle = "#fffdf0"; fitText(ctx, o.tagline, labelW - 28, taglineH * 0.48, 800);
+    ctx.fillText(o.tagline, W / 2, contentY + taglineH * 0.36);
+    contentY += taglineH * 0.72 + gap;
+  }
+
+  const items = o.items;
+  const gridBottom = H - footerH - gap * 0.7;
+  const gridH = gridBottom - contentY;
+  if (!items.length) {
+    ctx.fillStyle = C.green; fitText(ctx, "كل احتياجات بيتك بأفضل الأسعار", W - side * 2, 52, 900);
+    ctx.fillText("كل احتياجات بيتك بأفضل الأسعار", W / 2, contentY + gridH / 2);
+  } else {
+    const cols = items.length === 1 ? 1 : 2;
+    const rows = Math.ceil(items.length / cols);
+    const cardGap = Math.max(12, W * 0.018);
+    const cw = (W - side * 2 - cardGap * (cols - 1)) / cols;
+    const ch = (gridH - cardGap * (rows - 1)) / rows;
+    const imgs = await Promise.all(items.map((it) => it.imageUrl ? loadImage(it.imageUrl) : Promise.resolve(null)));
+    items.forEach((it, index) => {
+      const row = Math.floor(index / cols), col = index % cols;
+      const x = W - side - cw - col * (cw + cardGap);
+      drawCard(ctx, it, imgs[index], x, contentY + row * (ch + cardGap), cw, ch, items.length === 1);
+    });
+  }
+
+  // Solid dark-green contact footer.
+  const fy = H - footerH;
+  ctx.fillStyle = C.greenDark; ctx.fillRect(0, fy, W, footerH);
+  ctx.fillStyle = C.gold; ctx.fillRect(0, fy, W, Math.max(8, H * 0.007));
+  const c = o.contact;
+  ctx.fillStyle = "#fffdf0";
+  const phoneLine = [c.phone && `☎ ${c.phone}`, c.whatsapp && `واتساب ${c.whatsapp}`].filter(Boolean).join("   •   ");
+  fitText(ctx, phoneLine, W - side * 1.4, H * 0.029, 800);
+  ctx.fillText(phoneLine, W / 2, fy + footerH * 0.28);
+  const placeLine = [c.address && `📍 ${c.address}`, c.facebook && `فيسبوك: ${c.facebook}`].filter(Boolean).join("   •   ");
+  ctx.fillStyle = C.gold; fitText(ctx, placeLine, W - side * 1.4, H * 0.023, 800);
+  ctx.fillText(placeLine, W / 2, fy + footerH * 0.61);
+  ctx.fillStyle = "#fffdf0"; ctx.font = `700 ${Math.max(14, H * 0.017)}px ${FONT}`;
+  ctx.fillText("خير زمان .. دايماً معاكم", W / 2, fy + footerH * 0.84);
+}
+
+function drawCard(ctx: CanvasRenderingContext2D, it: AdItem, img: HTMLImageElement | null, x: number, y: number, w: number, h: number, big: boolean) {
+  const border = Math.max(5, w * 0.012);
+  ctx.fillStyle = C.card; rr(ctx, x, y, w, h, Math.min(28, w * 0.055)); ctx.fill();
+  ctx.lineWidth = border; ctx.strokeStyle = C.yellowBorder; ctx.stroke();
+  // Inner keyline recreates the flyer’s double yellow frame.
+  ctx.lineWidth = Math.max(2, border * 0.42); ctx.strokeStyle = "#f5de55";
+  rr(ctx, x + border * 1.45, y + border * 1.45, w - border * 2.9, h - border * 2.9, Math.min(22, w * 0.04)); ctx.stroke();
+
+  const pad = Math.max(12, w * 0.045);
+  const imageW = w * (big ? 0.36 : 0.38);
+  const imageX = x + pad;
+  const imageY = y + pad;
+  const imageH = h - pad * 2;
+  ctx.fillStyle = C.muted; rr(ctx, imageX, imageY, imageW, imageH, Math.min(18, w * 0.035)); ctx.fill();
+  ctx.lineWidth = Math.max(3, w * 0.008); ctx.strokeStyle = "#b6ad59"; ctx.stroke();
+  if (img) {
+    const s = Math.min((imageW - pad) / img.width, (imageH - pad) / img.height);
+    const iw = img.width * s, ih = img.height * s;
+    ctx.drawImage(img, imageX + (imageW - iw) / 2, imageY + (imageH - ih) / 2, iw, ih);
+  } else {
+    ctx.fillStyle = C.green; ctx.font = `700 ${Math.max(16, Math.min(30, w * 0.05))}px ${FONT}`;
+    ctx.fillText("صورة المنتج", imageX + imageW / 2, imageY + imageH / 2);
+  }
+
+  const tx = imageX + imageW + pad * 0.55;
+  const tw = w - imageW - pad * 2.4;
+  const hasOld = !!it.oldPrice && Number(it.oldPrice) > Number(it.price);
+  const nameH = h * 0.27;
+  ctx.fillStyle = C.green; fitText(ctx, it.name, tw, Math.min(big ? 46 : 34, h * 0.15), 900);
+  const nameY = y + h * (hasOld ? 0.2 : 0.3);
+  ctx.fillText(it.name, tx + tw / 2, nameY);
+  if (it.size) {
+    ctx.fillStyle = C.green; fitText(ctx, it.size, tw, Math.min(28, h * 0.09), 800);
+    ctx.fillText(it.size, tx + tw / 2, nameY + nameH * 0.62);
+  }
+
+  const priceY = y + h * (hasOld ? 0.43 : 0.58);
+  const priceH = h * (hasOld ? 0.36 : 0.3);
+  if (hasOld) {
+    ctx.fillStyle = C.green; rr(ctx, tx, priceY, tw, priceH * 0.42, priceH * 0.45); ctx.fill();
+    ctx.fillStyle = "#fffdf0"; fitText(ctx, `قبل الخصم ${it.oldPrice} جنيه`, tw - 14, Math.min(26, priceH * 0.36), 800);
+    const oldLine = `قبل الخصم ${it.oldPrice} جنيه`;
+    ctx.fillText(oldLine, tx + tw / 2, priceY + priceH * 0.21);
+  }
+  const newY = hasOld ? priceY + priceH * 0.48 : priceY;
+  const newH = hasOld ? priceH * 0.52 : priceH;
+  ctx.fillStyle = C.gold; rr(ctx, tx, newY, tw, newH, Math.min(20, newH * 0.24)); ctx.fill();
+  ctx.fillStyle = C.red;
+  const newLine = `${it.price} جنيه`;
+  fitText(ctx, newLine, tw - 16, Math.min(big ? 50 : 40, newH * 0.58), 900);
+  ctx.fillText(newLine, tx + tw / 2, newY + newH * 0.62);
+}
+
+export function buildCaption(o: AdOptions) {
+  const lines: string[] = [];
+  const intro: Record<AdTemplate, string> = {
+    single: "✨ منتج مميز من خير زمان ✨",
+    group: "🛒 تشكيلة حلوة مستنياك في خير زمان",
+    weekly: "📅 عروض الأسبوع من خير زمان وصلت!",
+    discount: "🔥 عروض وخصومات خير زمان 🔥",
+    general: "💚 سوبر ماركت خير زمان.. كل اللي بيتك محتاجه في مكان واحد",
+  };
+  lines.push(intro[o.template]);
+  if (o.headline) lines.push(o.headline);
+  if (o.tagline) lines.push(o.tagline);
+  lines.push("");
+  for (const it of o.items) {
+    const old = it.oldPrice && Number(it.oldPrice) > Number(it.price) ? ` بدل ${it.oldPrice} ج` : "";
+    lines.push(`✅ ${it.name}${it.size ? ` (${it.size})` : ""}: ${it.price} ج${old}`);
+  }
+  if (o.items.length) lines.push("");
+  lines.push("🛵 اطلب دلوقتي واحنا نوصلك لحد البيت");
+  if (o.contact.phone) lines.push(`📞 للطلب والاستفسار: ${o.contact.phone}`);
+  if (o.contact.whatsapp) lines.push(`💬 واتساب: ${o.contact.whatsapp}`);
+  if (o.contact.address) lines.push(`📍 ${o.contact.address}`);
+  lines.push("");
+  lines.push("#خير_زمان #سوبر_ماركت_خير_زمان #عروض #تسوق #مصر");
+  return lines.join("\n");
+}
