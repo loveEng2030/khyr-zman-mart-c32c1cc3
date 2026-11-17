@@ -1,27 +1,31 @@
-// Canvas renderer for Khair Zaman ads. The same function draws the live preview and the PNG export.
+import QRCode from "qrcode";
+
+// Canvas renderer for Khair Zaman ads. The same function draws the live preview and PNG export.
 export type AdTemplate = "single" | "group" | "weekly" | "discount" | "general";
 export interface AdItem { id: string; name: string; price: string; oldPrice: string; size: string; imageUrl: string | null }
-export interface AdContact { phone: string; whatsapp: string; facebook: string; address: string }
+export interface AdContact { phone: string; whatsapp: string; facebook: string; address: string; cash: string; mapUrl: string }
 export interface AdOptions {
   template: AdTemplate; width: number; height: number;
   brand: string; headline: string; tagline: string; items: AdItem[]; contact: AdContact;
 }
 
-const C = { green: "#0f5132", greenDark: "#0a3a24", lime: "#e4f222", gold: "#f6b900", red: "#d7141c", card: "#fffdf2", ink: "#1c1c1c" };
+const C = { green: "#064c27", greenDark: "#043d20", lime: "#f0f28c", gold: "#ffd21f", yellowBorder: "#d8b800", red: "#c91424", card: "#fffdf0", ink: "#124b29", muted: "#e9e9b8" };
 const FONT = "Cairo, Tahoma, sans-serif";
 
 const cache = new Map<string, Promise<HTMLImageElement | null>>();
 export function loadImage(url: string) {
-  if (!cache.has(url)) {
-    cache.set(url, new Promise((res) => {
+  let pending = cache.get(url);
+  if (!pending) {
+    pending = new Promise((resolve) => {
       const img = new Image();
       img.crossOrigin = "anonymous";
-      img.onload = () => res(img);
-      img.onerror = () => res(null);
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
       img.src = url;
-    }));
+    });
+    cache.set(url, pending);
   }
-  return cache.get(url)!;
+  return pending;
 }
 
 function rr(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
@@ -31,115 +35,169 @@ function fitText(ctx: CanvasRenderingContext2D, text: string, max: number, size:
   let s = size;
   do { ctx.font = `${weight} ${s}px ${FONT}`; s -= 2; } while (ctx.measureText(text).width > max && s > 12);
 }
-function wrap(ctx: CanvasRenderingContext2D, text: string, max: number, lines = 2) {
-  const words = text.split(" "); const out: string[] = []; let cur = "";
-  for (const w of words) {
-    const t = cur ? cur + " " + w : w;
-    if (ctx.measureText(t).width > max && cur) { out.push(cur); cur = w; } else cur = t;
-  }
-  if (cur) out.push(cur);
-  return out.slice(0, lines);
-}
 
 export async function renderAd(canvas: HTMLCanvasElement, o: AdOptions) {
   canvas.width = o.width; canvas.height = o.height;
-  const ctx = canvas.getContext("2d")!;
-  try { await document.fonts.load(`900 40px Cairo`); } catch { /* fallback font */ }
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Canvas is unavailable");
+  try { await document.fonts.load("900 40px Cairo"); } catch { /* fallback font */ }
   const W = o.width, H = o.height;
   ctx.direction = "rtl"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
 
-  // background
+  // Pale lemon background, matching the supplied store flyer.
   ctx.fillStyle = C.lime; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = "rgba(255,255,255,0.18)";
-  for (let i = 0; i < 14; i++) { ctx.beginPath(); ctx.arc((i * 173) % W, (i * 311) % H, 40 + (i % 4) * 25, 0, Math.PI * 2); ctx.fill(); }
+  ctx.fillStyle = C.green; ctx.fillRect(0, 0, W, Math.max(14, H * 0.012));
 
-  // header
-  const headH = 190;
-  ctx.fillStyle = C.green; rr(ctx, 0, 0, W, headH, 0); ctx.fill();
-  ctx.fillStyle = C.gold; ctx.fillRect(0, headH - 10, W, 10);
-  ctx.fillStyle = C.lime; fitText(ctx, o.brand, W - 120, 120, 900);
-  ctx.shadowColor = "rgba(0,0,0,0.35)"; ctx.shadowOffsetY = 5;
-  ctx.fillText(o.brand, W / 2, headH / 2 - 5); ctx.shadowColor = "transparent";
+  const side = W * 0.065;
+  const top = H * 0.018;
+  const brandH = H * 0.105;
+  const ribbonY = top + brandH;
+  const ribbonH = H * 0.074;
+  const taglineH = o.tagline ? H * 0.058 : H * 0.025;
+  const gap = H * 0.014;
+  const footerH = H * 0.235;
 
-  // red ribbon
-  const ribY = headH + 22, ribH = 92;
-  ctx.fillStyle = C.red; ctx.beginPath();
-  ctx.moveTo(80, ribY); ctx.lineTo(W - 80, ribY); ctx.lineTo(W - 50, ribY + ribH / 2); ctx.lineTo(W - 80, ribY + ribH);
-  ctx.lineTo(80, ribY + ribH); ctx.lineTo(50, ribY + ribH / 2); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = "#ffffff"; fitText(ctx, o.headline, W - 220, 60, 900);
-  ctx.fillText(o.headline, W / 2, ribY + ribH / 2 + 2);
+  // Large green store name; leave the logo-like headline clean and prominent.
+  ctx.fillStyle = C.green;
+  fitText(ctx, o.brand, W - side * 2, H * 0.083, 900);
+  ctx.fillText(o.brand, W / 2, top + brandH * 0.48);
 
-  let y = ribY + ribH + 18;
+  // Red rounded title strip.
+  ctx.fillStyle = C.red; rr(ctx, side * 0.8, ribbonY, W - side * 1.6, ribbonH, ribbonH * 0.36); ctx.fill();
+  ctx.fillStyle = C.gold;
+  fitText(ctx, o.headline, W - side * 2.4, ribbonH * 0.61, 900);
+  ctx.fillText(o.headline, W / 2, ribbonY + ribbonH / 2);
+
+  let contentY = ribbonY + ribbonH + gap * 0.65;
   if (o.tagline) {
-    ctx.fillStyle = C.greenDark; fitText(ctx, o.tagline, W - 120, 38, 800);
-    ctx.fillText(o.tagline, W / 2, y + 22); y += 58;
+    const labelW = W * 0.66;
+    ctx.fillStyle = C.green; rr(ctx, (W - labelW) / 2, contentY, labelW, taglineH * 0.72, taglineH * 0.22); ctx.fill();
+    ctx.fillStyle = "#fffdf0"; fitText(ctx, o.tagline, labelW - 28, taglineH * 0.48, 800);
+    ctx.fillText(o.tagline, W / 2, contentY + taglineH * 0.36);
+    contentY += taglineH * 0.72 + gap;
   }
 
-  const footH = 150, gap = 22, pad = 40;
-  const areaH = H - footH - y - 20;
   const items = o.items;
-  if (items.length === 0) {
-    ctx.fillStyle = C.green; fitText(ctx, "منتجات طازجة • أسعار مناسبة • توصيل للبيت", W - 120, 50, 900);
-    ctx.fillText("منتجات طازجة • أسعار مناسبة • توصيل للبيت", W / 2, y + areaH / 2);
+  const gridBottom = H - footerH - gap * 0.7;
+  const gridH = gridBottom - contentY;
+  if (!items.length) {
+    ctx.fillStyle = C.green; fitText(ctx, "كل احتياجات بيتك بأفضل الأسعار", W - side * 2, 52, 900);
+    ctx.fillText("كل احتياجات بيتك بأفضل الأسعار", W / 2, contentY + gridH / 2);
   } else {
-    const n = items.length;
-    const cols = n === 1 ? 1 : n <= 4 ? 2 : 3;
-    const rows = Math.ceil(n / cols);
-    const cw = (W - pad * 2 - gap * (cols - 1)) / cols;
-    const ch = (areaH - gap * (rows - 1)) / rows;
-    const imgs = await Promise.all(items.map((it) => (it.imageUrl ? loadImage(it.imageUrl) : Promise.resolve(null))));
-    items.forEach((it, i) => {
-      const r = Math.floor(i / cols), cIdx = i % cols;
-      const x = W - pad - cw - cIdx * (cw + gap); // RTL order
-      const cy = y + r * (ch + gap);
-      drawCard(ctx, it, imgs[i], x, cy, cw, n === 1 ? Math.min(ch, areaH) : ch, n === 1);
+    const cols = items.length === 1 ? 1 : 2;
+    const rows = Math.ceil(items.length / cols);
+    const cardGap = Math.max(12, W * 0.018);
+    const cw = (W - side * 2 - cardGap * (cols - 1)) / cols;
+    const ch = (gridH - cardGap * (rows - 1)) / rows;
+    const imgs = await Promise.all(items.map((it) => it.imageUrl ? loadImage(it.imageUrl) : Promise.resolve(null)));
+    items.forEach((it, index) => {
+      const row = Math.floor(index / cols), col = index % cols;
+      const x = W - side - cw - col * (cw + cardGap);
+      drawCard(ctx, it, imgs[index], x, contentY + row * (ch + cardGap), cw, ch, items.length === 1);
     });
   }
 
-  // footer
-  const fy = H - footH;
-  ctx.fillStyle = C.greenDark; ctx.fillRect(0, fy, W, footH);
-  ctx.fillStyle = C.gold; ctx.fillRect(0, fy, W, 8);
-  ctx.fillStyle = C.lime; ctx.font = `800 32px ${FONT}`;
+  // Solid dark-green contact footer.
+  const fy = H - footerH;
+  ctx.fillStyle = C.greenDark; ctx.fillRect(0, fy, W, footerH);
+  ctx.fillStyle = C.gold; ctx.fillRect(0, fy, W, Math.max(8, H * 0.007));
   const c = o.contact;
-  ctx.fillText(`📞 ${c.phone}   •   واتساب ${c.whatsapp}`, W / 2, fy + 50);
-  ctx.fillStyle = "#ffffff"; fitText(ctx, `${c.address ? "📍 " + c.address + "   " : ""}${c.facebook ? "فيسبوك: " + c.facebook : ""}`, W - 80, 26, 700);
-  ctx.fillText(`${c.address ? "📍 " + c.address + "   " : ""}${c.facebook ? "فيسبوك: " + c.facebook : ""}`, W / 2, fy + 105);
+  ctx.fillStyle = "#fffdf0";
+  const leftX = W * 0.28;
+  const rightX = W * 0.72;
+  const splitX = W / 2;
+  ctx.fillStyle = C.gold; ctx.fillRect(splitX - 2, fy + footerH * 0.1, 4, footerH * 0.29);
+  ctx.fillStyle = "#fffdf0";
+  ctx.font = `800 ${Math.max(17, H * 0.027)}px ${FONT}`;
+  ctx.fillText(`☎ ${c.phone}`, leftX, fy + footerH * 0.18);
+  ctx.fillText(`▣ ${c.cash}`, rightX, fy + footerH * 0.18);
+  ctx.fillStyle = C.gold;
+  ctx.font = `700 ${Math.max(14, H * 0.019)}px ${FONT}`;
+  ctx.fillText("هاتف / واتساب", leftX, fy + footerH * 0.31);
+  ctx.fillText("كاش", rightX, fy + footerH * 0.31);
+  ctx.fillStyle = C.gold;
+  fitText(ctx, c.address ? `📍 العنوان: ${c.address}` : "", W - side * 1.4, H * 0.023, 800);
+  if (c.address) ctx.fillText(`📍 العنوان: ${c.address}`, W / 2, fy + footerH * 0.44);
+
+  const qrSize = Math.min(W * 0.2, footerH * 0.39);
+  const qrY = fy + footerH * 0.51;
+  const qrLeftX = W * 0.22 - qrSize / 2;
+  const qrRightX = W * 0.78 - qrSize / 2;
+  const qrTargets = [c.mapUrl, c.facebook ? (c.facebook.startsWith("http") ? c.facebook : `https://${c.facebook}`) : ""];
+  const qrXs = [qrLeftX, qrRightX];
+  const qrLabels = ["تسوق من موقعنا", "تابعنا على فيسبوك"];
+  for (let i = 0; i < qrTargets.length; i++) {
+    const target = qrTargets[i];
+    if (!target) continue;
+    try {
+      const qrData = await QRCode.toDataURL(target, { width: 320, margin: 1, errorCorrectionLevel: "M" });
+      const qrImg = await loadImage(qrData);
+      if (!qrImg) continue;
+      const cardX = qrXs[i] - qrSize * 0.13;
+      const cardY = qrY - qrSize * 0.12;
+      const cardW = qrSize * 1.26;
+      const cardH = qrSize * 1.46;
+      ctx.fillStyle = "#fffdf0"; rr(ctx, cardX, cardY, cardW, cardH, Math.max(8, qrSize * 0.08)); ctx.fill();
+      ctx.drawImage(qrImg, qrXs[i], qrY, qrSize, qrSize);
+      ctx.fillStyle = C.green; ctx.font = `700 ${Math.max(11, H * 0.014)}px ${FONT}`;
+      ctx.fillText(qrLabels[i], qrXs[i] + qrSize / 2, qrY + qrSize * 1.2);
+    } catch { /* Flyer remains usable if an optional QR target is missing. */ }
+  }
+  ctx.fillStyle = "#fffdf0"; ctx.font = `700 ${Math.max(14, H * 0.016)}px ${FONT}`;
+  ctx.fillText("خير زمان .. دايماً معاكم", W / 2, H - footerH * 0.08);
 }
 
 function drawCard(ctx: CanvasRenderingContext2D, it: AdItem, img: HTMLImageElement | null, x: number, y: number, w: number, h: number, big: boolean) {
-  ctx.fillStyle = C.card; rr(ctx, x, y, w, h, 26); ctx.fill();
-  ctx.lineWidth = big ? 10 : 6; ctx.strokeStyle = C.gold; ctx.stroke();
-  const priceH = big ? 130 : Math.max(60, h * 0.2);
-  const nameH = big ? 110 : Math.max(44, h * 0.17);
-  const imgH = h - priceH - nameH - 20;
+  const border = Math.max(5, w * 0.012);
+  ctx.fillStyle = C.card; rr(ctx, x, y, w, h, Math.min(28, w * 0.055)); ctx.fill();
+  ctx.lineWidth = border; ctx.strokeStyle = C.yellowBorder; ctx.stroke();
+  // Inner keyline recreates the flyer’s double yellow frame.
+  ctx.lineWidth = Math.max(2, border * 0.42); ctx.strokeStyle = "#f5de55";
+  rr(ctx, x + border * 1.45, y + border * 1.45, w - border * 2.9, h - border * 2.9, Math.min(22, w * 0.04)); ctx.stroke();
+
+  const pad = Math.max(12, w * 0.045);
+  const imageW = w * (big ? 0.36 : 0.38);
+  const imageX = x + pad;
+  const imageY = y + pad;
+  const imageH = h - pad * 2;
+  ctx.fillStyle = C.muted; rr(ctx, imageX, imageY, imageW, imageH, Math.min(18, w * 0.035)); ctx.fill();
+  ctx.lineWidth = Math.max(3, w * 0.008); ctx.strokeStyle = "#b6ad59"; ctx.stroke();
   if (img) {
-    const s = Math.min((w - 30) / img.width, imgH / img.height);
+    const s = Math.min((imageW - pad) / img.width, (imageH - pad) / img.height);
     const iw = img.width * s, ih = img.height * s;
-    ctx.drawImage(img, x + (w - iw) / 2, y + 12 + (imgH - ih) / 2, iw, ih);
+    ctx.drawImage(img, imageX + (imageW - iw) / 2, imageY + (imageH - ih) / 2, iw, ih);
+  } else {
+    ctx.fillStyle = C.green; ctx.font = `700 ${Math.max(16, Math.min(30, w * 0.05))}px ${FONT}`;
+    ctx.fillText("صورة المنتج", imageX + imageW / 2, imageY + imageH / 2);
   }
-  // name + size
-  ctx.fillStyle = C.ink; fitText(ctx, it.name, w - 24, big ? 54 : Math.min(34, w / 9), 900);
-  const ny = y + 12 + imgH + nameH * 0.3;
-  ctx.fillText(it.name, x + w / 2, ny);
-  if (it.size) { ctx.fillStyle = C.green; fitText(ctx, it.size, w - 24, big ? 34 : Math.min(24, w / 12), 700); ctx.fillText(it.size, x + w / 2, ny + nameH * 0.55); }
-  // prices
-  const py = y + h - priceH - 8;
+
+  const tx = imageX + imageW + pad * 0.55;
+  const tw = w - imageW - pad * 2.4;
   const hasOld = !!it.oldPrice && Number(it.oldPrice) > Number(it.price);
-  const newW = hasOld ? (w - 30) * 0.58 : w - 24;
-  const nx = x + w - 12 - newW;
-  ctx.fillStyle = C.gold; rr(ctx, nx, py, newW, priceH, 18); ctx.fill();
-  ctx.fillStyle = C.red; fitText(ctx, `${it.price} ج`, newW - 16, big ? 90 : priceH * 0.62, 900);
-  ctx.fillText(`${it.price} ج`, nx + newW / 2, py + priceH / 2 + 3);
-  if (hasOld) {
-    const ow = w - 30 - newW, ox = x + 12;
-    ctx.fillStyle = C.green; rr(ctx, ox, py, ow, priceH, 18); ctx.fill();
-    ctx.fillStyle = "#ffffff"; fitText(ctx, `${it.oldPrice}`, ow - 14, big ? 56 : priceH * 0.42, 800);
-    const t = `${it.oldPrice}`; ctx.fillText(t, ox + ow / 2, py + priceH / 2);
-    const tw = ctx.measureText(t).width;
-    ctx.strokeStyle = C.red; ctx.lineWidth = big ? 6 : 4; ctx.beginPath();
-    ctx.moveTo(ox + ow / 2 - tw / 2 - 4, py + priceH / 2 + 4); ctx.lineTo(ox + ow / 2 + tw / 2 + 4, py + priceH / 2 - 4); ctx.stroke();
+  const nameH = h * 0.27;
+  ctx.fillStyle = C.green; fitText(ctx, it.name, tw, Math.min(big ? 46 : 34, h * 0.15), 900);
+  const nameY = y + h * (hasOld ? 0.2 : 0.3);
+  ctx.fillText(it.name, tx + tw / 2, nameY);
+  if (it.size) {
+    ctx.fillStyle = C.green; fitText(ctx, it.size, tw, Math.min(28, h * 0.09), 800);
+    ctx.fillText(it.size, tx + tw / 2, nameY + nameH * 0.62);
   }
+
+  const priceY = y + h * (hasOld ? 0.43 : 0.58);
+  const priceH = h * (hasOld ? 0.36 : 0.3);
+  if (hasOld) {
+    ctx.fillStyle = C.green; rr(ctx, tx, priceY, tw, priceH * 0.42, priceH * 0.45); ctx.fill();
+    ctx.fillStyle = "#fffdf0"; fitText(ctx, `قبل الخصم ${it.oldPrice} جنيه`, tw - 14, Math.min(26, priceH * 0.36), 800);
+    const oldLine = `قبل الخصم ${it.oldPrice} جنيه`;
+    ctx.fillText(oldLine, tx + tw / 2, priceY + priceH * 0.21);
+  }
+  const newY = hasOld ? priceY + priceH * 0.48 : priceY;
+  const newH = hasOld ? priceH * 0.52 : priceH;
+  ctx.fillStyle = C.gold; rr(ctx, tx, newY, tw, newH, Math.min(20, newH * 0.24)); ctx.fill();
+  ctx.fillStyle = C.red;
+  const newLine = `${it.price} جنيه`;
+  fitText(ctx, newLine, tw - 16, Math.min(big ? 50 : 40, newH * 0.58), 900);
+  ctx.fillText(newLine, tx + tw / 2, newY + newH * 0.62);
 }
 
 export function buildCaption(o: AdOptions) {
