@@ -48,7 +48,6 @@ function HomePage() {
       else setProducts((prods ?? []) as Product[]);
 
       // ratings aggregate
-      const map: Record<string, { sum: number; count: number }> = {};
       const agg: Record<string, RatingInfo> = {};
       (revs ?? []).forEach((r) => {
         agg[r.product_id] = { avg: Number(r.average_rating), count: Number(r.review_count) };

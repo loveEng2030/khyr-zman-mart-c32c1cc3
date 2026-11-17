@@ -128,20 +128,17 @@ ${locationLine}
         receipt_url = "CASH_ON_DELIVERY";
       }
 
-      // حفظ الطلب في قاعدة البيانات مباشرة من الـ Client لتجنب أي تعارض في السيرفر
-      const { error: dbError } = await supabase.from("orders").insert({
-        customer_name: name.trim(),
-        phone: phone.trim(),
-        address: address.trim(),
-        total_amount: total,
-        receipt_url: receipt_url,
-        items: items.map((i) => ({ id: i.id, name: i.name, price: i.price, quantity: i.quantity })),
-        user_id: user ? user.id : null,
+      const { data: sessionData } = await supabase.auth.getSession();
+      await createOrder({
+        data: {
+          access_token: sessionData.session?.access_token ?? null,
+          customer_name: name.trim(),
+          phone: phone.trim(),
+          address: address.trim(),
+          receipt_url,
+          items: items.map((item) => ({ id: item.id, quantity: item.quantity })),
+        },
       });
-
-      if (dbError) {
-        console.warn("Could not save to orders table directly, proceeding to WhatsApp", dbError);
-      }
 
       toast.info("جاري تحديد موقعك...");
       const location = await getLocation();
