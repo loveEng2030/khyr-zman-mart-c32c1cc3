@@ -1,7 +1,9 @@
+import QRCode from "qrcode";
+
 // Canvas renderer for Khair Zaman ads. The same function draws the live preview and PNG export.
 export type AdTemplate = "single" | "group" | "weekly" | "discount" | "general";
 export interface AdItem { id: string; name: string; price: string; oldPrice: string; size: string; imageUrl: string | null }
-export interface AdContact { phone: string; whatsapp: string; facebook: string; address: string }
+export interface AdContact { phone: string; whatsapp: string; facebook: string; address: string; cash: string; mapUrl: string }
 export interface AdOptions {
   template: AdTemplate; width: number; height: number;
   brand: string; headline: string; tagline: string; items: AdItem[]; contact: AdContact;
@@ -53,7 +55,7 @@ export async function renderAd(canvas: HTMLCanvasElement, o: AdOptions) {
   const ribbonH = H * 0.074;
   const taglineH = o.tagline ? H * 0.058 : H * 0.025;
   const gap = H * 0.014;
-  const footerH = H * 0.17;
+  const footerH = H * 0.235;
 
   // Large green store name; leave the logo-like headline clean and prominent.
   ctx.fillStyle = C.green;
@@ -101,14 +103,48 @@ export async function renderAd(canvas: HTMLCanvasElement, o: AdOptions) {
   ctx.fillStyle = C.gold; ctx.fillRect(0, fy, W, Math.max(8, H * 0.007));
   const c = o.contact;
   ctx.fillStyle = "#fffdf0";
-  const phoneLine = [c.phone && `☎ ${c.phone}`, c.whatsapp && `واتساب ${c.whatsapp}`].filter(Boolean).join("   •   ");
-  fitText(ctx, phoneLine, W - side * 1.4, H * 0.029, 800);
-  ctx.fillText(phoneLine, W / 2, fy + footerH * 0.28);
-  const placeLine = [c.address && `📍 ${c.address}`, c.facebook && `فيسبوك: ${c.facebook}`].filter(Boolean).join("   •   ");
-  ctx.fillStyle = C.gold; fitText(ctx, placeLine, W - side * 1.4, H * 0.023, 800);
-  ctx.fillText(placeLine, W / 2, fy + footerH * 0.61);
-  ctx.fillStyle = "#fffdf0"; ctx.font = `700 ${Math.max(14, H * 0.017)}px ${FONT}`;
-  ctx.fillText("خير زمان .. دايماً معاكم", W / 2, fy + footerH * 0.84);
+  const leftX = W * 0.28;
+  const rightX = W * 0.72;
+  const splitX = W / 2;
+  ctx.fillStyle = C.gold; ctx.fillRect(splitX - 2, fy + footerH * 0.1, 4, footerH * 0.29);
+  ctx.fillStyle = "#fffdf0";
+  ctx.font = `800 ${Math.max(17, H * 0.027)}px ${FONT}`;
+  ctx.fillText(`☎ ${c.phone}`, leftX, fy + footerH * 0.18);
+  ctx.fillText(`▣ ${c.cash}`, rightX, fy + footerH * 0.18);
+  ctx.fillStyle = C.gold;
+  ctx.font = `700 ${Math.max(14, H * 0.019)}px ${FONT}`;
+  ctx.fillText("هاتف / واتساب", leftX, fy + footerH * 0.31);
+  ctx.fillText("كاش", rightX, fy + footerH * 0.31);
+  ctx.fillStyle = C.gold;
+  fitText(ctx, c.address ? `📍 العنوان: ${c.address}` : "", W - side * 1.4, H * 0.023, 800);
+  if (c.address) ctx.fillText(`📍 العنوان: ${c.address}`, W / 2, fy + footerH * 0.44);
+
+  const qrSize = Math.min(W * 0.2, footerH * 0.39);
+  const qrY = fy + footerH * 0.51;
+  const qrLeftX = W * 0.22 - qrSize / 2;
+  const qrRightX = W * 0.78 - qrSize / 2;
+  const qrTargets = [c.mapUrl, c.facebook ? (c.facebook.startsWith("http") ? c.facebook : `https://${c.facebook}`) : ""];
+  const qrXs = [qrLeftX, qrRightX];
+  const qrLabels = ["تسوق من موقعنا", "تابعنا على فيسبوك"];
+  for (let i = 0; i < qrTargets.length; i++) {
+    const target = qrTargets[i];
+    if (!target) continue;
+    try {
+      const qrData = await QRCode.toDataURL(target, { width: 320, margin: 1, errorCorrectionLevel: "M" });
+      const qrImg = await loadImage(qrData);
+      if (!qrImg) continue;
+      const cardX = qrXs[i] - qrSize * 0.13;
+      const cardY = qrY - qrSize * 0.12;
+      const cardW = qrSize * 1.26;
+      const cardH = qrSize * 1.46;
+      ctx.fillStyle = "#fffdf0"; rr(ctx, cardX, cardY, cardW, cardH, Math.max(8, qrSize * 0.08)); ctx.fill();
+      ctx.drawImage(qrImg, qrXs[i], qrY, qrSize, qrSize);
+      ctx.fillStyle = C.green; ctx.font = `700 ${Math.max(11, H * 0.014)}px ${FONT}`;
+      ctx.fillText(qrLabels[i], qrXs[i] + qrSize / 2, qrY + qrSize * 1.2);
+    } catch { /* Flyer remains usable if an optional QR target is missing. */ }
+  }
+  ctx.fillStyle = "#fffdf0"; ctx.font = `700 ${Math.max(14, H * 0.016)}px ${FONT}`;
+  ctx.fillText("خير زمان .. دايماً معاكم", W / 2, H - footerH * 0.08);
 }
 
 function drawCard(ctx: CanvasRenderingContext2D, it: AdItem, img: HTMLImageElement | null, x: number, y: number, w: number, h: number, big: boolean) {

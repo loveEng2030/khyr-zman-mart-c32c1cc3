@@ -31,10 +31,11 @@ export function MarketingStudio() {
   const [size, setSize] = useState("1080x1350");
   const [brand, setBrand] = useState("خير زمان");
   const [headline, setHeadline] = useState("عروض خير زمان");
-  const [tagline, setTagline] = useState("إدارة: ابو عمر سامح");
+  const [tagline, setTagline] = useState("كل احتياجات بيتك بأفضل الأسعار");
   const [contact, setContact] = useState<AdContact>({
     phone: "01278110854", whatsapp: "01278110854",
-    facebook: "facebook.com/khyr.zman.288094", address: "",
+    facebook: "facebook.com/khyr.zman.288094", address: "باويط شرق البلد",
+    cash: "01070873294", mapUrl: "https://maps.app.goo.gl/ZL1hHbPzfMsTiziEA",
   });
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [caption, setCaption] = useState("");
@@ -192,6 +193,8 @@ export function MarketingStudio() {
             <div><Label className="text-xs">واتساب</Label><Input value={contact.whatsapp} onChange={(e) => setContact({ ...contact, whatsapp: e.target.value })} /></div>
             <div><Label className="text-xs">فيسبوك</Label><Input value={contact.facebook} onChange={(e) => setContact({ ...contact, facebook: e.target.value })} /></div>
             <div><Label className="text-xs">العنوان</Label><Input value={contact.address} onChange={(e) => setContact({ ...contact, address: e.target.value })} placeholder="اكتب عنوان المحل" /></div>
+            <div><Label className="text-xs">فودافون كاش</Label><Input value={contact.cash} onChange={(e) => setContact({ ...contact, cash: e.target.value })} /></div>
+            <div><Label className="text-xs">رابط موقع المتجر للـ QR</Label><Input value={contact.mapUrl} onChange={(e) => setContact({ ...contact, mapUrl: e.target.value })} /></div>
           </div>
         </Card>
       </div>
