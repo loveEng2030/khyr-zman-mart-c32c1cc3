@@ -40,22 +40,18 @@ function HomePage() {
   useEffect(() => {
     (async () => {
       const [{ data: prods, error: pErr }, { data: revs }, { data: orders }] = await Promise.all([
-        supabase.from("products").select("*").order("created_at", { ascending: false }),
-        supabase.from("product_reviews").select("product_id,rating"),
+        supabase.rpc("get_catalog_products"),
+        supabase.rpc("get_public_product_ratings"),
         supabase.from("orders").select("items,status").in("status", ["pending", "confirmed"]),
       ]);
       if (pErr) toast.error("تعذر تحميل المنتجات");
       else setProducts((prods ?? []) as Product[]);
 
       // ratings aggregate
-      const map: Record<string, { sum: number; count: number }> = {};
-      (revs ?? []).forEach((r) => {
-        const e = (map[r.product_id] ??= { sum: 0, count: 0 });
-        e.sum += r.rating;
-        e.count += 1;
-      });
       const agg: Record<string, RatingInfo> = {};
-      Object.entries(map).forEach(([k, v]) => (agg[k] = { avg: v.sum / v.count, count: v.count }));
+      (revs ?? []).forEach((r) => {
+        agg[r.product_id] = { avg: Number(r.average_rating), count: Number(r.review_count) };
+      });
       setRatings(agg);
 
       // best sellers from orders.items

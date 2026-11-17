@@ -25,12 +25,8 @@ function FavoritesPage() {
       return;
     }
     setLoading(true);
-    supabase
-      .from("products")
-      .select("*")
-      .in("id", ids)
-      .then(({ data }) => {
-        setProducts((data ?? []) as Product[]);
+    supabase.rpc("get_catalog_products").then(({ data }) => {
+        setProducts(((data ?? []) as Product[]).filter((product) => ids.includes(product.id)));
         setLoading(false);
       });
   }, [ids]);
