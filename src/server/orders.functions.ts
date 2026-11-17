@@ -29,18 +29,11 @@ export const createOrder = createServerFn({ method: "POST" })
       throw new Error("Server is missing Supabase configuration");
     }
 
-    let userId: string | null = null;
-    const headers: Record<string, string> = {};
-
-    if (data.access_token) {
-      headers.Authorization = `Bearer ${data.access_token}`;
-    }
-
     const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-      global: { headers },
       auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
     });
 
+    let userId: string | null = null;
     if (data.access_token) {
       const { data: claimsData, error: claimsErr } = await supabase.auth.getClaims(
         data.access_token,
@@ -51,11 +44,15 @@ export const createOrder = createServerFn({ method: "POST" })
       userId = claimsData.claims.sub;
     }
 
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
     const ids = [...new Set(data.items.map((i) => i.id))];
-    const { data: catalog, error: prodErr } = await supabase.rpc("get_catalog_products");
+    const { data: products, error: prodErr } = await supabaseAdmin
+      .from("products")
+      .select("id, name, price")
+      .in("id", ids);
 
     if (prodErr) throw new Error(prodErr.message);
-    const products = (catalog ?? []).filter((product) => ids.includes(product.id));
     if (!products || products.length !== ids.length) {
       throw new Error("Some products no longer exist");
     }
@@ -74,7 +71,6 @@ export const createOrder = createServerFn({ method: "POST" })
 
     if (total <= 0) throw new Error("Invalid order total");
 
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error: insErr } = await supabaseAdmin.from("orders").insert({
       user_id: userId,
       customer_name: data.customer_name,
