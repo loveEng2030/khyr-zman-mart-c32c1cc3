@@ -156,6 +156,39 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_catalog_products: {
+        Args: never
+        Returns: {
+          category: string
+          created_at: string
+          description: string
+          id: string
+          image_url: string
+          name: string
+          original_price: number
+          price: number
+          updated_at: string
+        }[]
+      }
+      get_public_product_ratings: {
+        Args: never
+        Returns: {
+          average_rating: number
+          product_id: string
+          review_count: number
+        }[]
+      }
+      get_public_product_reviews: {
+        Args: { _product_id: string }
+        Returns: {
+          comment: string
+          created_at: string
+          id: string
+          product_id: string
+          rating: number
+          user_name: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

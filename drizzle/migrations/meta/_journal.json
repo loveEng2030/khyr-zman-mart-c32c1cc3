@@ -8,6 +8,13 @@
       "when": 1794888804175,
       "tag": "0000_tighten_product_image_listing",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1794889612559,
+      "tag": "0001_secure_public_catalog_and_order_creation",
+      "breakpoints": true
     }
   ]
 }
