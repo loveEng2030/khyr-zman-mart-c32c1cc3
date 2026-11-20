@@ -1,0 +1,2 @@
+- Render ad previews and PNG exports from the same client-side canvas so the downloaded artwork matches what the admin reviewed without requiring an image-generation service.
+- Generate flyer QR codes locally in the browser so exports remain self-contained and do not depend on a remote QR service.

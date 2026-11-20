@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Copy, Download, RefreshCw, Search, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Copy, Download, Facebook, RefreshCw, Search, X } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,6 +19,7 @@ const TEMPLATES: { value: AdTemplate; label: string; headline: string; max: numb
   { value: "weekly", label: "عروض الأسبوع", headline: "عروض الأسبوع", max: 9 },
   { value: "discount", label: "عروض وخصومات", headline: "خصومات خير زمان", max: 9 },
   { value: "general", label: "إعلان عام للسوبر ماركت", headline: "سوبر ماركت خير زمان", max: 6 },
+  { value: "showcase", label: "قائمة عروض سريعة", headline: "تجميعة عروض خير زمان", max: 6 },
 ];
 const SIZES = [{ v: "1080x1080", l: "مربع 1080×1080" }, { v: "1080x1350", l: "رأسي 1080×1350" }];
 
@@ -62,7 +63,7 @@ export function MarketingStudio() {
     if (items.length >= tpl.max) return toast.error(`هذا القالب يسمح بـ ${tpl.max} منتج كحد أقصى`);
     setItems([...items, {
       id: p.id, name: p.name, price: String(Number(p.price)),
-      oldPrice: p.original_price ? String(Number(p.original_price)) : "", size: "", imageUrl: p.image_url,
+      oldPrice: p.original_price ? String(Number(p.original_price)) : "", size: "", imageUrl: p.image_url, imageFit: "cover",
     }]);
   };
   const update = (id: string, patch: Partial<AdItem>) => setItems(items.map((i) => (i.id === id ? { ...i, ...patch } : i)));
@@ -105,6 +106,41 @@ export function MarketingStudio() {
     try { await navigator.clipboard.writeText(caption); toast.success("تم نسخ المنشور"); }
     catch { toast.error("تعذر النسخ، انسخ النص يدويًا"); }
   };
+  const shareOnFacebook = async () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return toast.error("الإعلان لسه بيتجهز");
+    if (template !== "general" && items.length === 0) return toast.error("اختر منتجًا واحدًا على الأقل");
+    if (missingImg.length) return toast.error(`منتجات بدون صورة: ${missingImg.map((item) => item.name).join("، ")}`);
+    try {
+      const dataUrl = canvas.toDataURL("image/png");
+      const shareUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(contact.siteUrl)}&quote=${encodeURIComponent(caption)}`;
+      const base64 = dataUrl.split(",")[1];
+      if (!base64) throw new Error("تعذر تجهيز الصورة");
+      const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+      const file = new File([bytes], `khair-zaman-${template}.png`, { type: "image/png" });
+      if (navigator.canShare?.({ files: [file] }) && navigator.share) {
+        try {
+          await navigator.share({ files: [file], title: "عروض خير زمان", text: caption });
+          return;
+        } catch (error) {
+          if (error instanceof DOMException && error.name === "AbortError") return;
+        }
+      }
+      const link = document.createElement("a");
+      link.href = dataUrl;
+      link.download = `khair-zaman-${template}-${Date.now()}.png`;
+      link.click();
+      window.open(shareUrl, "_blank", "noopener,noreferrer");
+      try {
+        await navigator.clipboard.writeText(caption);
+        toast.success("الصورة اتنزّلت والنص اتنسخ؛ أرفقها في منشور فيسبوك");
+      } catch {
+        toast.success("الصورة اتنزّلت؛ انسخ نص المنشور وأرفق الصورة في فيسبوك");
+      }
+    } catch {
+      toast.error("تعذر تجهيز الإعلان للمشاركة");
+    }
+  };
 
   return (
     <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_1.1fr]" dir="rtl">
@@ -127,7 +163,7 @@ export function MarketingStudio() {
               </SelectContent>
             </Select>
           </div>
-          <div className="grid max-h-72 grid-cols-3 gap-2 overflow-y-auto sm:grid-cols-4">
+          <div className="grid max-h-72 grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-3 lg:grid-cols-4">
             {filtered.map((p) => {
               const on = items.some((i) => i.id === p.id);
               return (
@@ -180,6 +216,16 @@ export function MarketingStudio() {
                   <div><Label className="text-xs">السعر القديم</Label><Input inputMode="decimal" value={it.oldPrice} onChange={(e) => update(it.id, { oldPrice: e.target.value })} placeholder="اختياري" /></div>
                   <div><Label className="text-xs">الوزن/العبوة</Label><Input value={it.size} onChange={(e) => update(it.id, { size: e.target.value })} placeholder="مثلاً 1 كجم" /></div>
                 </div>
+                <div>
+                  <Label className="text-xs">ملاءمة الصورة داخل الإطار</Label>
+                  <Select value={it.imageFit ?? "contain"} onValueChange={(value) => update(it.id, { imageFit: value as "contain" | "cover" })}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="cover">ملء الإطار تلقائياً</SelectItem>
+                      <SelectItem value="contain">الصورة كاملة بدون قص</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
                 {!it.imageUrl && <p className="text-xs text-destructive">⚠️ هذا المنتج بدون صورة — أضف صورة من تبويب المنتجات</p>}
               </div>
             ))}
@@ -203,9 +249,14 @@ export function MarketingStudio() {
         <Card className="p-3">
           <h3 className="mb-2 font-bold">4. المعاينة (نفس الصورة النهائية)</h3>
           <canvas ref={canvasRef} className="mx-auto h-auto w-full max-w-md rounded-lg border" />
-          <Button className="mt-3 w-full" size="lg" onClick={download}>
-            <Download className="ms-1 h-5 w-5" /> إنشاء الإعلان وتنزيل PNG
-          </Button>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <Button className="w-full" size="lg" onClick={download}>
+              <Download className="ms-1 h-5 w-5" /> تنزيل الإعلان
+            </Button>
+            <Button className="w-full" size="lg" variant="secondary" onClick={shareOnFacebook}>
+              <Facebook className="ms-1 h-5 w-5" /> مشاركة فيسبوك
+            </Button>
+          </div>
         </Card>
         <Card className="p-3 space-y-2">
           <h3 className="font-bold">5. نص المنشور</h3>
