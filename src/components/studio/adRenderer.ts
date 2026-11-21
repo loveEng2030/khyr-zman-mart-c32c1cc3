@@ -96,7 +96,7 @@ export async function renderAd(canvas: HTMLCanvasElement, o: AdOptions) {
     ctx.strokeStyle = C.gold; ctx.lineWidth = Math.max(4, H * 0.004);
     ctx.beginPath(); ctx.arc(logoX + diameter / 2, logoY + diameter / 2, diameter / 2, 0, Math.PI * 2); ctx.stroke();
   }
-  const cartX = W * 0.84, cartY = top + brandH * 0.28, cartScale = H * 0.000045;
+  const cartX = W * 0.84, cartY = top + brandH * 0.28, cartScale = H * 0.0005;
   ctx.save();
   ctx.translate(cartX, cartY);
   ctx.scale(cartScale, cartScale);
@@ -152,21 +152,21 @@ export async function renderAd(canvas: HTMLCanvasElement, o: AdOptions) {
   ctx.fillStyle = C.gold; ctx.fillRect(splitX - 2, fy + footerH * 0.1, 4, footerH * 0.29);
   ctx.fillStyle = "#fffdf0";
   const whatsappNumber = c.whatsapp || c.phone;
-  ctx.font = `900 ${Math.max(28, H * 0.037)}px ${FONT}`;
+  fitText(ctx, whatsappNumber, W * 0.235, Math.max(24, H * 0.027), 900);
   ctx.fillText(whatsappNumber, leftX + W * 0.025, fy + footerH * 0.16);
   drawWhatsAppIcon(ctx, leftX - W * 0.12, fy + footerH * 0.16, H * 0.047);
-  ctx.font = `800 ${Math.max(22, H * 0.031)}px ${FONT}`;
+  fitText(ctx, c.cash, W * 0.25, Math.max(22, H * 0.027), 800);
   ctx.fillText(c.cash, rightX, fy + footerH * 0.16);
   ctx.fillStyle = C.gold;
-  ctx.font = `700 ${Math.max(20, H * 0.026)}px ${FONT}`;
+  ctx.font = `700 ${Math.max(14, H * 0.017)}px ${FONT}`;
   ctx.fillText("هاتف / واتساب", leftX, fy + footerH * 0.27);
   ctx.fillText("كاش", rightX, fy + footerH * 0.27);
   ctx.fillStyle = C.gold;
-  fitText(ctx, c.address ? `📍 العنوان: ${c.address}` : "", W - side * 1.4, H * 0.023, 800);
+  fitText(ctx, c.address ? `📍 العنوان: ${c.address}` : "", W - side * 1.4, H * 0.02, 800);
   if (c.address) ctx.fillText(`📍 العنوان: ${c.address}`, W / 2, fy + footerH * 0.36);
 
-  const qrSize = Math.min(W * 0.2, footerH * 0.36);
-  const qrY = fy + footerH * 0.4;
+  const qrSize = Math.min(W * 0.2, footerH * 0.34);
+  const qrY = fy + footerH * 0.39;
   const qrLeftX = W * 0.22 - qrSize / 2;
   const qrRightX = W * 0.78 - qrSize / 2;
   const qrTargets = [c.siteUrl, c.facebook ? (c.facebook.startsWith("http") ? c.facebook : `https://${c.facebook}`) : ""];
@@ -182,20 +182,20 @@ export async function renderAd(canvas: HTMLCanvasElement, o: AdOptions) {
       const cardX = qrXs[i] - qrSize * 0.13;
       const cardY = qrY - qrSize * 0.12;
       const cardW = qrSize * 1.26;
-      const cardH = qrSize * 1.42;
+      const cardH = qrSize * 1.5;
       ctx.fillStyle = "#fffdf0"; rr(ctx, cardX, cardY, cardW, cardH, Math.max(8, qrSize * 0.08)); ctx.fill();
       ctx.drawImage(qrImg, qrXs[i], qrY, qrSize, qrSize);
-      ctx.fillStyle = C.green; ctx.font = `800 ${Math.max(15, H * 0.018)}px ${FONT}`;
+      ctx.fillStyle = C.green; ctx.font = `800 ${Math.max(12, H * 0.014)}px ${FONT}`;
       ctx.fillText(qrLabels[i], qrXs[i] + qrSize / 2, qrY + qrSize * 1.08);
       const targetHost = new URL(target).hostname.replace(/^www\./, "");
-      ctx.font = `600 ${Math.max(9, H * 0.011)}px ${FONT}`;
-      ctx.fillText(targetHost, qrXs[i] + qrSize / 2, qrY + qrSize * 1.29);
+      ctx.font = `600 ${Math.max(9, H * 0.01)}px ${FONT}`;
+      ctx.fillText(targetHost, qrXs[i] + qrSize / 2, qrY + qrSize * 1.28);
     } catch { /* Flyer remains usable if an optional QR target is missing. */ }
   }
   const mottoH = footerH * 0.075;
-  ctx.fillStyle = C.gold; rr(ctx, W * 0.035, H - footerH * 0.1, W * 0.93, mottoH, mottoH * 0.36); ctx.fill();
-  ctx.fillStyle = C.green; ctx.font = `900 ${Math.max(16, H * 0.029)}px ${FONT}`;
-  ctx.fillText("خير زمان .. دايماً معاكم", W / 2, H - footerH * 0.0625);
+  ctx.fillStyle = C.gold; rr(ctx, W * 0.035, H - footerH * 0.095, W * 0.93, mottoH, mottoH * 0.36); ctx.fill();
+  ctx.fillStyle = C.green; ctx.font = `900 ${Math.max(14, H * 0.019)}px ${FONT}`;
+  ctx.fillText("خير زمان .. دايماً معاكم", W / 2, H - footerH * 0.0575);
 }
 
 function drawCard(ctx: CanvasRenderingContext2D, it: AdItem, img: HTMLImageElement | null, x: number, y: number, w: number, h: number, big: boolean) {
