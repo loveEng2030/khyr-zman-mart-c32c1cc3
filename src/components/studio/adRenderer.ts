@@ -252,7 +252,7 @@ function drawCard(ctx: CanvasRenderingContext2D, it: AdItem, img: HTMLImageEleme
     const oldH = priceH * 0.46;
     ctx.fillStyle = C.green; rr(ctx, tx, priceY, tw, oldH, oldH * 0.45); ctx.fill();
     ctx.fillStyle = "#fffdf0";
-    fitText(ctx, "السعر قبل الخصم", tw - 14, Math.max(13, Math.min(big ? 30 : 24, oldH * 0.39)), 900);
+    fitText(ctx, "السعر قبل الخصم", tw - 14, Math.max(14, Math.min(big ? 38 : 32, oldH * 0.55)), 900);
     ctx.fillText("السعر قبل الخصم", tx + tw / 2, priceY + oldH * 0.29);
     fitText(ctx, `${it.oldPrice} جنيه`, tw - 14, Math.max(13, Math.min(big ? 34 : 28, oldH * 0.39)), 800);
     const oldPriceY = priceY + oldH * 0.72;
@@ -268,7 +268,7 @@ function drawCard(ctx: CanvasRenderingContext2D, it: AdItem, img: HTMLImageEleme
   ctx.fillStyle = C.gold; rr(ctx, tx, newY, tw, newH, Math.min(20, newH * 0.24)); ctx.fill();
   ctx.fillStyle = C.green;
   const discountLabel = hasOld ? "السعر بعد الخصم" : "السعر";
-  fitText(ctx, discountLabel, tw - 16, Math.max(13, Math.min(big ? 32 : 26, newH * 0.34)), 900);
+  fitText(ctx, discountLabel, tw - 16, Math.max(14, Math.min(big ? 40 : 34, newH * 0.5)), 900);
   ctx.fillText(discountLabel, tx + tw / 2, newY + newH * 0.27);
   ctx.fillStyle = C.red;
   const newLine = `${it.price} جنيه`;
@@ -319,7 +319,7 @@ function drawVerticalCard(ctx: CanvasRenderingContext2D, it: AdItem, img: HTMLIm
     const oldH = h * 0.15;
     ctx.fillStyle = C.green; rr(ctx, priceX, oldY, priceW, oldH, oldH * 0.28); ctx.fill();
     ctx.fillStyle = "#fffdf0";
-    fitText(ctx, "السعر قبل الخصم", priceW - 12, Math.max(13, Math.min(28, oldH * 0.42)), 900);
+    fitText(ctx, "السعر قبل الخصم", priceW - 12, Math.max(14, Math.min(38, oldH * 0.58)), 900);
     ctx.fillText("السعر قبل الخصم", x + w / 2, oldY + oldH * 0.3);
     const oldPriceText = `${it.oldPrice} جنيه`;
     fitText(ctx, oldPriceText, priceW - 12, Math.max(13, Math.min(30, oldH * 0.42)), 800);
@@ -335,7 +335,7 @@ function drawVerticalCard(ctx: CanvasRenderingContext2D, it: AdItem, img: HTMLIm
   ctx.fillStyle = C.gold; rr(ctx, priceX, newY, priceW, newH, newH * 0.2); ctx.fill();
   ctx.fillStyle = C.green;
   const newLabel = hasOld ? "السعر بعد الخصم" : "السعر";
-  fitText(ctx, newLabel, priceW - 12, Math.max(13, Math.min(30, newH * 0.38)), 900);
+  fitText(ctx, newLabel, priceW - 12, Math.max(14, Math.min(38, newH * 0.52)), 900);
   ctx.fillText(newLabel, x + w / 2, newY + newH * 0.28);
   ctx.fillStyle = C.red;
   const newPrice = `${it.price} جنيه`;
