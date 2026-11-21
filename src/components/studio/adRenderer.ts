@@ -284,7 +284,7 @@ function drawVerticalCard(ctx: CanvasRenderingContext2D, it: AdItem, img: HTMLIm
   const imageX = x + pad;
   const imageY = y + pad;
   const imageW = w - pad * 2;
-  const imageH = h * 0.43;
+  const imageH = h * 0.34;
   ctx.fillStyle = C.muted; rr(ctx, imageX, imageY, imageW, imageH, Math.min(18, w * 0.035)); ctx.fill();
   if (img) {
     const mode = it.imageFit ?? "contain";
@@ -303,44 +303,44 @@ function drawVerticalCard(ctx: CanvasRenderingContext2D, it: AdItem, img: HTMLIm
   }
 
   const hasOld = !!it.oldPrice && Number(it.oldPrice) > Number(it.price);
-  const textY = y + h * 0.52;
+  const textY = y + h * 0.46;
   ctx.fillStyle = C.green;
-  fitText(ctx, it.name, w - pad * 2, Math.max(16, Math.min(38, h * 0.105)), 900);
+  fitText(ctx, it.name, w - pad * 2, Math.max(16, Math.min(36, h * 0.08)), 900);
   ctx.fillText(it.name, x + w / 2, textY);
   if (it.size) {
-    fitText(ctx, it.size, w - pad * 2, Math.max(13, Math.min(26, h * 0.065)), 800);
-    ctx.fillText(it.size, x + w / 2, y + h * 0.6);
+    fitText(ctx, it.size, w - pad * 2, Math.max(13, Math.min(24, h * 0.05)), 800);
+    ctx.fillText(it.size, x + w / 2, y + h * 0.53);
   }
 
   const priceX = x + pad;
   const priceW = w - pad * 2;
   if (hasOld) {
-    const oldY = y + h * 0.64;
-    const oldH = h * 0.15;
+    const oldY = y + h * 0.59;
+    const oldH = h * 0.17;
     ctx.fillStyle = C.green; rr(ctx, priceX, oldY, priceW, oldH, oldH * 0.28); ctx.fill();
     ctx.fillStyle = "#fffdf0";
-    fitText(ctx, "السعر قبل الخصم", priceW - 12, Math.max(14, Math.min(38, oldH * 0.58)), 900);
-    ctx.fillText("السعر قبل الخصم", x + w / 2, oldY + oldH * 0.3);
+    fitText(ctx, "السعر قبل الخصم", priceW - 12, Math.max(14, Math.min(36, oldH * 0.4)), 900);
+    ctx.fillText("السعر قبل الخصم", x + w / 2, oldY + oldH * 0.25);
     const oldPriceText = `${it.oldPrice} جنيه`;
-    fitText(ctx, oldPriceText, priceW - 12, Math.max(13, Math.min(30, oldH * 0.42)), 800);
-    const oldPriceY = oldY + oldH * 0.73;
+    fitText(ctx, oldPriceText, priceW - 12, Math.max(13, Math.min(30, oldH * 0.4)), 800);
+    const oldPriceY = oldY + oldH * 0.76;
     ctx.fillText(oldPriceText, x + w / 2, oldPriceY);
     const oldTextWidth = ctx.measureText(oldPriceText).width;
     ctx.strokeStyle = "#fffdf0"; ctx.lineWidth = Math.max(2, oldH * 0.035);
     ctx.beginPath(); ctx.moveTo(x + (w + oldTextWidth) / 2, oldPriceY); ctx.lineTo(x + (w - oldTextWidth) / 2, oldPriceY); ctx.stroke();
   }
 
-  const newY = hasOld ? y + h * 0.81 : y + h * 0.67;
-  const newH = hasOld ? h * 0.17 : h * 0.23;
+  const newY = hasOld ? y + h * 0.78 : y + h * 0.72;
+  const newH = hasOld ? h * 0.19 : h * 0.25;
   ctx.fillStyle = C.gold; rr(ctx, priceX, newY, priceW, newH, newH * 0.2); ctx.fill();
   ctx.fillStyle = C.green;
   const newLabel = hasOld ? "السعر بعد الخصم" : "السعر";
-  fitText(ctx, newLabel, priceW - 12, Math.max(14, Math.min(38, newH * 0.52)), 900);
-  ctx.fillText(newLabel, x + w / 2, newY + newH * 0.28);
+  fitText(ctx, newLabel, priceW - 12, Math.max(14, Math.min(38, newH * 0.4)), 900);
+  ctx.fillText(newLabel, x + w / 2, newY + newH * 0.25);
   ctx.fillStyle = C.red;
   const newPrice = `${it.price} جنيه`;
-  fitText(ctx, newPrice, priceW - 12, Math.max(14, Math.min(40, newH * 0.48)), 900);
-  ctx.fillText(newPrice, x + w / 2, newY + newH * 0.72);
+  fitText(ctx, newPrice, priceW - 12, Math.max(14, Math.min(40, newH * 0.5)), 900);
+  ctx.fillText(newPrice, x + w / 2, newY + newH * 0.73);
 }
 
 export function buildCaption(o: AdOptions) {

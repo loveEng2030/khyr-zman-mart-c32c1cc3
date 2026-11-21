@@ -12,6 +12,20 @@ import { getCategoryEmoji, getCategoryLabel } from "@/lib/categories";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/product/$id")({
+  head: ({ params }) => {
+    const title = `تفاصيل المنتج ${params.id} | خير زمان`;
+    const description = "تعرف على تفاصيل المنتج وسعره وتقييمات الزبائن، وأضفه إلى سلتك من سوبر ماركت خير زمان.";
+    return {
+      meta: [
+        { title },
+        { name: "description", content: description },
+        { property: "og:title", content: title },
+        { property: "og:description", content: description },
+        { property: "og:type", content: "product" },
+        { name: "twitter:card", content: "summary" },
+      ],
+    };
+  },
   component: ProductPage,
 });
 

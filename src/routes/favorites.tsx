@@ -9,6 +9,16 @@ import { useCart, type Product } from "@/contexts/CartContext";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/favorites")({
+  head: () => ({
+    meta: [
+      { title: "منتجاتي المفضلة | خير زمان" },
+      { name: "description", content: "اعرض منتجاتك المفضلة وأضفها إلى سلة مشترياتك من سوبر ماركت خير زمان." },
+      { property: "og:title", content: "منتجاتي المفضلة | خير زمان" },
+      { property: "og:description", content: "اعرض منتجاتك المفضلة وأضفها إلى سلة مشترياتك من سوبر ماركت خير زمان." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: FavoritesPage,
 });
 

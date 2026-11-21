@@ -18,6 +18,16 @@ const WHATSAPP_NUMBER = "01278110854";
 type PaymentMethod = "vodafone" | "cod";
 
 export const Route = createFileRoute("/checkout")({
+  head: () => ({
+    meta: [
+      { title: "إتمام الطلب والتوصيل | خير زمان" },
+      { name: "description", content: "أكمل بيانات التوصيل وطريقة الدفع لتأكيد طلبك من سوبر ماركت خير زمان." },
+      { property: "og:title", content: "إتمام الطلب والتوصيل | خير زمان" },
+      { property: "og:description", content: "أكمل بيانات التوصيل وطريقة الدفع لتأكيد طلبك من سوبر ماركت خير زمان." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: CheckoutPage,
 });
 

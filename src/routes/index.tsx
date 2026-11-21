@@ -16,6 +16,16 @@ import { toast } from "sonner";
 interface RatingInfo { avg: number; count: number }
 
 export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: "سوبر ماركت خير زمان | تسوق منتجات البيت" },
+      { name: "description", content: "تسوق احتياجات البيت ومنتجات خير زمان، وتابع العروض واطلب التوصيل إلى بيتك." },
+      { property: "og:title", content: "سوبر ماركت خير زمان | تسوق منتجات البيت" },
+      { property: "og:description", content: "تسوق احتياجات البيت ومنتجات خير زمان، وتابع العروض واطلب التوصيل إلى بيتك." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: HomePage,
 });
 

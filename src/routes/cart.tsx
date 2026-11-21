@@ -5,6 +5,16 @@ import { Button } from "@/components/ui/button";
 import { useCart } from "@/contexts/CartContext";
 
 export const Route = createFileRoute("/cart")({
+  head: () => ({
+    meta: [
+      { title: "سلة المشتريات | خير زمان" },
+      { name: "description", content: "راجع المنتجات والكميات في سلة مشترياتك قبل إتمام الطلب من سوبر ماركت خير زمان." },
+      { property: "og:title", content: "سلة المشتريات | خير زمان" },
+      { property: "og:description", content: "راجع المنتجات والكميات في سلة مشترياتك قبل إتمام الطلب من سوبر ماركت خير زمان." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: CartPage,
 });
 

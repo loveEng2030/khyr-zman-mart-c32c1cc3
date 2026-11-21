@@ -16,6 +16,17 @@ import { toast } from "sonner";
 import { MarketingStudio } from "@/components/studio/MarketingStudio";
 
 export const Route = createFileRoute("/admin")({
+  head: () => ({
+    meta: [
+      { title: "لوحة إدارة خير زمان" },
+      { name: "description", content: "إدارة المنتجات والطلبات وإنشاء إعلانات سوبر ماركت خير زمان." },
+      { property: "og:title", content: "لوحة إدارة خير زمان" },
+      { property: "og:description", content: "إدارة المنتجات والطلبات وإنشاء إعلانات سوبر ماركت خير زمان." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+  }),
   component: AdminPage,
 });
 

@@ -9,6 +9,10 @@ export const Route = createFileRoute("/offline")({
     meta: [
       { title: "غير متصل بالإنترنت — خير زمان" },
       { name: "description", content: "تصفح المنتجات المحفوظة بدون اتصال بالإنترنت" },
+      { property: "og:title", content: "غير متصل بالإنترنت — خير زمان" },
+      { property: "og:description", content: "تصفح المنتجات المحفوظة بدون اتصال بالإنترنت" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
     ],
   }),

@@ -10,6 +10,16 @@ import { lovable } from "@/integrations/lovable";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/auth")({
+  head: () => ({
+    meta: [
+      { title: "تسجيل الدخول أو إنشاء حساب | خير زمان" },
+      { name: "description", content: "سجل الدخول أو أنشئ حسابك للشراء ومتابعة طلباتك من سوبر ماركت خير زمان." },
+      { property: "og:title", content: "تسجيل الدخول أو إنشاء حساب | خير زمان" },
+      { property: "og:description", content: "سجل الدخول أو أنشئ حسابك للشراء ومتابعة طلباتك من سوبر ماركت خير زمان." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   validateSearch: (s: Record<string, unknown>): { redirect?: string } => ({
     redirect: typeof s.redirect === "string" ? s.redirect : undefined,
   }),

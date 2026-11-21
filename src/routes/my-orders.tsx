@@ -9,6 +9,16 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/my-orders")({
+  head: () => ({
+    meta: [
+      { title: "طلباتي وحالة التوصيل | خير زمان" },
+      { name: "description", content: "راجع طلباتك السابقة وحالة تجهيزها وتوصيلها من سوبر ماركت خير زمان." },
+      { property: "og:title", content: "طلباتي وحالة التوصيل | خير زمان" },
+      { property: "og:description", content: "راجع طلباتك السابقة وحالة تجهيزها وتوصيلها من سوبر ماركت خير زمان." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: MyOrdersPage,
 });
 
