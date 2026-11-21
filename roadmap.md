@@ -4,3 +4,4 @@
 - [x] Add a ready-to-share Facebook posting action.
 - [x] Verify mobile/desktop previews, image exports, and sharing fallback.
 - [x] Prevent the store admin screen and header from extending beyond a mobile viewport.
+- [ ] Enlarge the before/after discount labels and add a distinct vertical-card ad template.

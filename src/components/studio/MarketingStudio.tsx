@@ -20,6 +20,7 @@ const TEMPLATES: { value: AdTemplate; label: string; headline: string; max: numb
   { value: "discount", label: "عروض وخصومات", headline: "خصومات خير زمان", max: 9 },
   { value: "general", label: "إعلان عام للسوبر ماركت", headline: "سوبر ماركت خير زمان", max: 6 },
   { value: "showcase", label: "قائمة عروض سريعة", headline: "تجميعة عروض خير زمان", max: 6 },
+  { value: "vertical", label: "بطاقات عمودية", headline: "اختيارات خير زمان", max: 4 },
 ];
 const SIZES = [{ v: "1080x1080", l: "مربع 1080×1080" }, { v: "1080x1350", l: "رأسي 1080×1350" }];
 
