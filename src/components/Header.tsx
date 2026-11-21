@@ -23,8 +23,8 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-border bg-background/85 backdrop-blur-md">
-      <div className="container mx-auto flex h-16 items-center justify-between px-4">
-        <Link to="/" className="flex items-center gap-2">
+      <div className="container mx-auto flex h-16 items-center justify-between px-4 max-sm:h-auto max-sm:flex-wrap max-sm:justify-center max-sm:gap-y-1 max-sm:py-2">
+        <Link to="/" className="flex items-center gap-2 max-sm:w-full max-sm:justify-center">
           <div className="h-11 w-11 overflow-hidden rounded-full ring-2 ring-primary/40 shadow-[var(--shadow-soft)]">
             <img
               src={logo}
@@ -42,10 +42,10 @@ export function Header() {
           </div>
         </Link>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 max-sm:w-full max-sm:flex-wrap max-sm:justify-center max-sm:gap-1">
           <InstallAppButton />
 
-          <Button variant="ghost" size="icon" onClick={toggleSound} aria-label={soundOn ? "كتم الصوت" : "تشغيل الصوت"}>
+          <Button variant="ghost" size="icon" onClick={toggleSound} aria-label={soundOn ? "كتم الصوت" : "تشغيل الصوت"} className="max-sm:h-8 max-sm:w-8">
             {soundOn ? <Volume2 className="h-5 w-5" /> : <VolumeX className="h-5 w-5 text-muted-foreground" />}
           </Button>
 
@@ -54,16 +54,17 @@ export function Header() {
             size="icon"
             onClick={() => openWhatsAppApp("201278110854", whatsappMessage)}
             aria-label="تواصل واتساب"
+            className="max-sm:h-8 max-sm:w-8"
           >
             <MessageCircle className="h-5 w-5" />
           </Button>
 
-          <Button variant="ghost" size="icon" onClick={toggle} aria-label="تبديل الوضع">
+          <Button variant="ghost" size="icon" onClick={toggle} aria-label="تبديل الوضع" className="max-sm:h-8 max-sm:w-8">
             {theme === "light" ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
           </Button>
 
           <Link to="/favorites" aria-label="المفضلة">
-            <Button variant="ghost" size="icon" className="relative">
+            <Button variant="ghost" size="icon" className="relative max-sm:h-8 max-sm:w-8">
               <Heart className={`h-5 w-5 ${favCount > 0 ? "fill-destructive text-destructive" : ""}`} />
               {favCount > 0 && (
                 <Badge className="absolute -top-1 -end-1 h-5 min-w-5 rounded-full bg-destructive px-1 text-[10px] text-destructive-foreground">
@@ -74,7 +75,7 @@ export function Header() {
           </Link>
 
           <Link to="/cart" data-tour="cart-icon">
-            <Button variant="ghost" size="icon" className="relative" aria-label="السلة">
+            <Button variant="ghost" size="icon" className="relative max-sm:h-8 max-sm:w-8" aria-label="السلة">
               <ShoppingCart className="h-5 w-5" />
               <AnimatePresence>
                 {count > 0 && (
@@ -97,7 +98,7 @@ export function Header() {
 
           {user && !isAdmin && (
             <Link to="/my-orders">
-              <Button variant="ghost" size="icon" aria-label="طلباتي">
+              <Button variant="ghost" size="icon" aria-label="طلباتي" className="max-sm:h-8 max-sm:w-8">
                 <Package className="h-5 w-5" />
               </Button>
             </Link>
@@ -105,19 +106,19 @@ export function Header() {
 
           {isAdmin && (
             <Link to="/admin">
-              <Button variant="ghost" size="icon" aria-label="لوحة التحكم">
+              <Button variant="ghost" size="icon" aria-label="لوحة التحكم" className="max-sm:h-8 max-sm:w-8">
                 <LayoutDashboard className="h-5 w-5" />
               </Button>
             </Link>
           )}
 
           {user ? (
-            <Button variant="ghost" size="icon" onClick={signOut} aria-label="تسجيل خروج">
+            <Button variant="ghost" size="icon" onClick={signOut} aria-label="تسجيل خروج" className="max-sm:h-8 max-sm:w-8">
               <LogOut className="h-5 w-5" />
             </Button>
           ) : (
             <Link to="/auth">
-              <Button variant="ghost" size="icon" aria-label="تسجيل دخول">
+              <Button variant="ghost" size="icon" aria-label="تسجيل دخول" className="max-sm:h-8 max-sm:w-8">
                 <UserIcon className="h-5 w-5" />
               </Button>
             </Link>

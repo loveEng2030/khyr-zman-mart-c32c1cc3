@@ -71,7 +71,7 @@ function AdminPage() {
         <p className="text-sm text-muted-foreground">أهلاً بك، عمرو الليثي 👋</p>
       </div>
       <Tabs defaultValue="products">
-        <TabsList>
+        <TabsList className="max-sm:h-auto max-sm:w-full max-sm:flex-wrap max-sm:justify-center">
           <TabsTrigger value="products"><Package className="ms-1 h-4 w-4" /> المنتجات</TabsTrigger>
           <TabsTrigger value="orders"><ClipboardList className="ms-1 h-4 w-4" /> الطلبات</TabsTrigger>
           <TabsTrigger value="studio"><Megaphone className="ms-1 h-4 w-4" /> استوديو الإعلانات</TabsTrigger>

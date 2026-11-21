@@ -95,7 +95,7 @@ export function InstallAppButton() {
         size="icon"
         onClick={handleClick}
         aria-label="تحميل التطبيق"
-        className="relative text-primary hover:text-primary"
+        className="relative text-primary hover:text-primary max-sm:h-8 max-sm:w-8"
       >
         <Download className="h-5 w-5" />
         <span className="absolute -top-0.5 -end-0.5 flex h-2.5 w-2.5">

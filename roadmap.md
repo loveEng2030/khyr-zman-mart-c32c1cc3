@@ -1,5 +1,6 @@
-- [ ] Match the flyer more closely: light lemon canvas background, original store logo, prominent WhatsApp number, readable product images and cards.
-- [ ] Fit product images by their card area and offer contain/crop choices.
-- [ ] Add another ad template.
-- [ ] Add a ready-to-share Facebook posting action.
-- [ ] Verify mobile/desktop previews, image exports, and sharing fallback.
+- [x] Match the flyer more closely: light lemon canvas background, original store logo, prominent WhatsApp number, readable product images and cards.
+- [x] Fit product images by their card area and offer contain/crop choices.
+- [x] Add another ad template.
+- [x] Add a ready-to-share Facebook posting action.
+- [x] Verify mobile/desktop previews, image exports, and sharing fallback.
+- [x] Prevent the store admin screen and header from extending beyond a mobile viewport.
