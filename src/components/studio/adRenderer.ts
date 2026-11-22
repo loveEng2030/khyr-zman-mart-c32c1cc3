@@ -2,7 +2,7 @@ import QRCode from "qrcode";
 import storeLogo from "@/assets/logo.webp";
 
 // Canvas renderer for Khair Zaman ads. The same function draws the live preview and PNG export.
-export type AdTemplate = "single" | "group" | "weekly" | "discount" | "general" | "showcase" | "vertical";
+export type AdTemplate = "single" | "group" | "weekly" | "discount" | "general" | "showcase" | "vertical" | "gallery";
 export interface AdItem { id: string; name: string; price: string; oldPrice: string; size: string; imageUrl: string | null; imageFit?: "contain" | "cover" }
 export interface AdContact { phone: string; whatsapp: string; facebook: string; address: string; cash: string; siteUrl: string }
 export interface AdOptions {
@@ -75,7 +75,7 @@ export async function renderAd(canvas: HTMLCanvasElement, o: AdOptions) {
   const ribbonH = H * 0.074;
   const taglineH = o.tagline ? H * 0.058 : H * 0.025;
   const gap = H * 0.014;
-  const footerH = H * 0.29;
+  const footerH = H * 0.22;
 
   // Large green store name; leave the logo-like headline clean and prominent.
   ctx.fillStyle = C.green;
@@ -127,7 +127,7 @@ export async function renderAd(canvas: HTMLCanvasElement, o: AdOptions) {
     ctx.fillStyle = C.green; fitText(ctx, "كل احتياجات بيتك بأفضل الأسعار", W - side * 2, 52, 900);
     ctx.fillText("كل احتياجات بيتك بأفضل الأسعار", W / 2, contentY + gridH / 2);
   } else {
-    const cols = o.template === "showcase" ? (items.length < 3 ? items.length : 3) : o.template === "vertical" ? Math.min(items.length, 2) : items.length === 1 ? 1 : 2;
+    const cols = o.template === "showcase" ? (items.length < 3 ? items.length : 3) : o.template === "vertical" || o.template === "gallery" ? Math.min(items.length, 2) : items.length === 1 ? 1 : 2;
     const rows = Math.ceil(items.length / cols);
     const cardGap = Math.max(12, W * 0.018);
     const cw = (W - side * 2 - cardGap * (cols - 1)) / cols;
@@ -138,6 +138,8 @@ export async function renderAd(canvas: HTMLCanvasElement, o: AdOptions) {
       const x = W - side - cw - col * (cw + cardGap);
       if (o.template === "vertical") {
         drawVerticalCard(ctx, it, imgs[index], x, contentY + row * (ch + cardGap), cw, ch);
+      } else if (o.template === "gallery") {
+        drawGalleryCard(ctx, it, imgs[index], x, contentY + row * (ch + cardGap), cw, ch);
       } else {
         drawCard(ctx, it, imgs[index], x, contentY + row * (ch + cardGap), cw, ch, items.length === 1);
       }
@@ -169,13 +171,13 @@ export async function renderAd(canvas: HTMLCanvasElement, o: AdOptions) {
   fitText(ctx, c.address ? `📍 العنوان: ${c.address}` : "", W - side * 1.4, H * 0.02, 800);
   if (c.address) ctx.fillText(`📍 العنوان: ${c.address}`, W / 2, fy + footerH * 0.36);
 
-  const qrSize = Math.min(W * 0.2, footerH * 0.34);
+  const qrSize = Math.min(W * 0.13, footerH * 0.36);
   const qrY = fy + footerH * 0.39;
   const qrLeftX = W * 0.22 - qrSize / 2;
   const qrRightX = W * 0.78 - qrSize / 2;
   const qrTargets = [c.siteUrl, c.facebook ? (c.facebook.startsWith("http") ? c.facebook : `https://${c.facebook}`) : ""];
   const qrXs = [qrLeftX, qrRightX];
-  const qrLabels = ["تسوق من موقعنا", "تابعنا على فيسبوك"];
+  const qrLabels = ["موقع المتجر", "فيسبوك"];
   for (let i = 0; i < qrTargets.length; i++) {
     const target = qrTargets[i];
     if (!target) continue;
@@ -189,11 +191,8 @@ export async function renderAd(canvas: HTMLCanvasElement, o: AdOptions) {
       const cardH = qrSize * 1.5;
       ctx.fillStyle = "#fffdf0"; rr(ctx, cardX, cardY, cardW, cardH, Math.max(8, qrSize * 0.08)); ctx.fill();
       ctx.drawImage(qrImg, qrXs[i], qrY, qrSize, qrSize);
-      ctx.fillStyle = C.green; ctx.font = `800 ${Math.max(12, H * 0.014)}px ${FONT}`;
+      ctx.fillStyle = C.green; ctx.font = `800 ${Math.max(12, H * 0.012)}px ${FONT}`;
       ctx.fillText(qrLabels[i], qrXs[i] + qrSize / 2, qrY + qrSize * 1.08);
-      const targetHost = new URL(target).hostname.replace(/^www\./, "");
-      ctx.font = `600 ${Math.max(9, H * 0.01)}px ${FONT}`;
-      ctx.fillText(targetHost, qrXs[i] + qrSize / 2, qrY + qrSize * 1.28);
     } catch { /* Flyer remains usable if an optional QR target is missing. */ }
   }
   const mottoH = footerH * 0.075;
@@ -343,6 +342,66 @@ function drawVerticalCard(ctx: CanvasRenderingContext2D, it: AdItem, img: HTMLIm
   ctx.fillText(newPrice, x + w / 2, newY + newH * 0.73);
 }
 
+function drawGalleryCard(ctx: CanvasRenderingContext2D, it: AdItem, img: HTMLImageElement | null, x: number, y: number, w: number, h: number) {
+  const border = Math.max(5, w * 0.012);
+  const pad = Math.max(12, w * 0.035);
+  ctx.fillStyle = C.card; rr(ctx, x, y, w, h, Math.min(26, w * 0.05)); ctx.fill();
+  ctx.lineWidth = border; ctx.strokeStyle = C.yellowBorder; ctx.stroke();
+
+  const imageX = x + pad;
+  const imageY = y + pad;
+  const imageW = w - pad * 2;
+  const imageH = h * 0.49;
+  ctx.fillStyle = C.muted; rr(ctx, imageX, imageY, imageW, imageH, Math.min(18, w * 0.035)); ctx.fill();
+  if (img) {
+    const mode = it.imageFit ?? "contain";
+    const scale = mode === "cover"
+      ? Math.max((imageW - pad) / img.width, (imageH - pad) / img.height)
+      : Math.min((imageW - pad) / img.width, (imageH - pad) / img.height);
+    const imageDrawW = img.width * scale;
+    const imageDrawH = img.height * scale;
+    ctx.save();
+    rr(ctx, imageX, imageY, imageW, imageH, Math.min(18, w * 0.035)); ctx.clip();
+    ctx.drawImage(img, imageX + (imageW - imageDrawW) / 2, imageY + (imageH - imageDrawH) / 2, imageDrawW, imageDrawH);
+    ctx.restore();
+  } else {
+    ctx.fillStyle = C.green; ctx.font = `700 ${Math.max(16, Math.min(30, w * 0.05))}px ${FONT}`;
+    ctx.fillText("صورة المنتج", imageX + imageW / 2, imageY + imageH / 2);
+  }
+
+  const textW = w - pad * 2;
+  const nameY = y + h * 0.59;
+  ctx.fillStyle = C.green;
+  fitText(ctx, it.name, textW, Math.min(38, h * 0.09), 900);
+  ctx.fillText(it.name, x + w / 2, nameY);
+  if (it.size) {
+    ctx.fillStyle = C.green; fitText(ctx, it.size, textW, Math.min(24, h * 0.055), 800);
+    ctx.fillText(it.size, x + w / 2, y + h * 0.66);
+  }
+
+  const hasOld = !!it.oldPrice && Number(it.oldPrice) > Number(it.price);
+  const oldY = y + h * (it.size ? 0.69 : 0.66);
+  if (hasOld) {
+    ctx.fillStyle = C.green; rr(ctx, imageX, oldY, imageW, h * 0.12, h * 0.045); ctx.fill();
+    ctx.fillStyle = C.card;
+    const oldText = `السعر قبل الخصم  ${it.oldPrice} جنيه`;
+    fitText(ctx, oldText, imageW - 16, Math.min(25, h * 0.065), 900);
+    ctx.fillText(oldText, x + w / 2, oldY + h * 0.06);
+  }
+
+  const newY = hasOld ? y + h * 0.83 : y + h * 0.73;
+  const newH = y + h - pad - newY;
+  ctx.fillStyle = C.gold; rr(ctx, imageX, newY, imageW, newH, Math.min(20, newH * 0.22)); ctx.fill();
+  ctx.fillStyle = C.green;
+  const newLabel = hasOld ? "السعر بعد الخصم" : "السعر";
+  fitText(ctx, newLabel, imageW - 16, Math.min(26, newH * 0.42), 900);
+  ctx.fillText(newLabel, x + w / 2, newY + newH * 0.31);
+  ctx.fillStyle = C.red;
+  const newPrice = `${it.price} جنيه`;
+  fitText(ctx, newPrice, imageW - 16, Math.min(40, newH * 0.48), 900);
+  ctx.fillText(newPrice, x + w / 2, newY + newH * 0.72);
+}
+
 export function buildCaption(o: AdOptions) {
   const lines: string[] = [];
   const intro: Record<AdTemplate, string> = {
@@ -353,6 +412,7 @@ export function buildCaption(o: AdOptions) {
     general: "💚 سوبر ماركت خير زمان.. كل اللي بيتك محتاجه في مكان واحد",
     showcase: "🛒 عروض سريعة من خير زمان",
     vertical: "🏷️ اختيارات خير زمان بأسعار مميزة",
+    gallery: "🖼️ منتجات وعروض خير زمان",
   };
   lines.push(intro[o.template]);
   if (o.headline) lines.push(o.headline);

@@ -6,3 +6,4 @@
 - [x] Prevent the store admin screen and header from extending beyond a mobile viewport.
 - [x] Enlarge the before/after discount labels and add a distinct vertical-card ad template.
 - [x] Verify the updated ad studio in the authorized administrator account.
+- [x] Add a photo-focused ad template and compact the contact/QR footer to enlarge product cards.
