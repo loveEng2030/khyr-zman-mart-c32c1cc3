@@ -20,19 +20,20 @@ export type Database = {
           created_at: string
           customer_name: string
           id: string
-          items: Json
+          items: NonNullable<Json>
           phone: string
           receipt_url: string
           status: string
           total_amount: number
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           address: string
           created_at?: string
           customer_name: string
           id?: string
-          items: Json
+          items: NonNullable<Json>
           phone: string
           receipt_url: string
           status?: string
@@ -44,7 +45,7 @@ export type Database = {
           created_at?: string
           customer_name?: string
           id?: string
-          items?: Json
+          items?: NonNullable<Json>
           phone?: string
           receipt_url?: string
           status?: string
@@ -64,6 +65,7 @@ export type Database = {
           user_id: string
           user_name: string | null
         }
+        ComputedFields: never
         Insert: {
           comment?: string | null
           created_at?: string
@@ -106,6 +108,7 @@ export type Database = {
           price: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category?: string | null
           created_at?: string
@@ -137,6 +140,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -157,7 +161,7 @@ export type Database = {
     }
     Functions: {
       get_catalog_products: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           category: string
           created_at: string
@@ -171,7 +175,7 @@ export type Database = {
         }[]
       }
       get_public_product_ratings: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           average_rating: number
           product_id: string
