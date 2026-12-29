@@ -14,6 +14,7 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CartRouteImport } from './routes/cart'
 import { Route as CheckoutRouteImport } from './routes/checkout'
+import { Route as DiscountsRouteImport } from './routes/discounts'
 import { Route as FavoritesRouteImport } from './routes/favorites'
 import { Route as MyOrdersRouteImport } from './routes/my-orders'
 import { Route as OfflineRouteImport } from './routes/offline'
@@ -44,6 +45,11 @@ const CheckoutRoute = CheckoutRouteImport.update({
   path: '/checkout',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DiscountsRoute = DiscountsRouteImport.update({
+  id: '/discounts',
+  path: '/discounts',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const FavoritesRoute = FavoritesRouteImport.update({
   id: '/favorites',
   path: '/favorites',
@@ -71,6 +77,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/cart': typeof CartRoute
   '/checkout': typeof CheckoutRoute
+  '/discounts': typeof DiscountsRoute
   '/favorites': typeof FavoritesRoute
   '/my-orders': typeof MyOrdersRoute
   '/offline': typeof OfflineRoute
@@ -82,6 +89,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/cart': typeof CartRoute
   '/checkout': typeof CheckoutRoute
+  '/discounts': typeof DiscountsRoute
   '/favorites': typeof FavoritesRoute
   '/my-orders': typeof MyOrdersRoute
   '/offline': typeof OfflineRoute
@@ -94,6 +102,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/cart': typeof CartRoute
   '/checkout': typeof CheckoutRoute
+  '/discounts': typeof DiscountsRoute
   '/favorites': typeof FavoritesRoute
   '/my-orders': typeof MyOrdersRoute
   '/offline': typeof OfflineRoute
@@ -107,6 +116,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/cart'
     | '/checkout'
+    | '/discounts'
     | '/favorites'
     | '/my-orders'
     | '/offline'
@@ -118,6 +128,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/cart'
     | '/checkout'
+    | '/discounts'
     | '/favorites'
     | '/my-orders'
     | '/offline'
@@ -129,6 +140,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/cart'
     | '/checkout'
+    | '/discounts'
     | '/favorites'
     | '/my-orders'
     | '/offline'
@@ -141,6 +153,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   CartRoute: typeof CartRoute
   CheckoutRoute: typeof CheckoutRoute
+  DiscountsRoute: typeof DiscountsRoute
   FavoritesRoute: typeof FavoritesRoute
   MyOrdersRoute: typeof MyOrdersRoute
   OfflineRoute: typeof OfflineRoute
@@ -184,6 +197,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CheckoutRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/discounts': {
+      id: '/discounts'
+      path: '/discounts'
+      fullPath: '/discounts'
+      preLoaderRoute: typeof DiscountsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/favorites': {
       id: '/favorites'
       path: '/favorites'
@@ -221,6 +241,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   CartRoute: CartRoute,
   CheckoutRoute: CheckoutRoute,
+  DiscountsRoute: DiscountsRoute,
   FavoritesRoute: FavoritesRoute,
   MyOrdersRoute: MyOrdersRoute,
   OfflineRoute: OfflineRoute,

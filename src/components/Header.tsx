@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { motion, AnimatePresence } from "framer-motion";
-import { Moon, Sun, ShoppingCart, LogOut, User as UserIcon, LayoutDashboard, Volume2, VolumeX, MessageCircle, Package, Heart } from "lucide-react";
+import { Moon, Sun, ShoppingCart, LogOut, User as UserIcon, LayoutDashboard, Volume2, VolumeX, MessageCircle, Package, Heart, Percent } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useTheme } from "@/contexts/ThemeContext";
@@ -44,6 +44,16 @@ export function Header() {
 
         <div className="flex items-center gap-1.5 max-sm:w-full max-sm:flex-wrap max-sm:justify-center max-sm:gap-1">
           <InstallAppButton />
+
+          <Link
+            to="/discounts"
+            aria-label="أكبر التخفيضات"
+            title="أكبر التخفيضات"
+            className="inline-flex h-9 items-center gap-1 rounded-md px-2 text-sm font-medium text-foreground transition-colors hover:bg-accent hover:text-accent-foreground max-sm:h-8 max-sm:px-1.5"
+          >
+            <Percent className="h-5 w-5" />
+            <span className="hidden lg:inline">التخفيضات</span>
+          </Link>
 
           <Button variant="ghost" size="icon" onClick={toggleSound} aria-label={soundOn ? "كتم الصوت" : "تشغيل الصوت"} className="max-sm:h-8 max-sm:w-8">
             {soundOn ? <Volume2 className="h-5 w-5" /> : <VolumeX className="h-5 w-5 text-muted-foreground" />}
