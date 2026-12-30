@@ -11,5 +11,5 @@ export function getDiscountAmount(product: DiscountPricedProduct): number {
 export function rankDiscountedProducts<T extends DiscountPricedProduct>(products: T[]): T[] {
   return products
     .filter((product) => getDiscountAmount(product) > 0)
-    .toSorted((a, b) => getDiscountAmount(b) - getDiscountAmount(a));
+    .sort((a, b) => getDiscountAmount(b) - getDiscountAmount(a));
 }

@@ -33,9 +33,9 @@ function DiscountsPage() {
     let active = true;
     setLoading(true);
 
-    supabase
-      .rpc("get_catalog_products")
-      .then(({ data, error }) => {
+    void (async () => {
+      try {
+        const { data, error } = await supabase.rpc("get_catalog_products");
         if (!active) return;
         if (error) {
           setLoadError(true);
@@ -45,13 +45,13 @@ function DiscountsPage() {
           setLoadError(false);
         }
         setLoading(false);
-      })
-      .catch(() => {
+      } catch {
         if (!active) return;
         setLoadError(true);
         setLoading(false);
         toast.error("تعذر تحميل التخفيضات");
-      });
+      }
+    })();
 
     return () => {
       active = false;

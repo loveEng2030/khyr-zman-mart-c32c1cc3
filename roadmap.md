@@ -7,4 +7,4 @@
 - [x] Enlarge the before/after discount labels and add a distinct vertical-card ad template.
 - [x] Verify the updated ad studio in the authorized administrator account.
 - [x] Add a photo-focused ad template and compact the contact/QR footer to enlarge product cards.
-- [ ] Add a dedicated storefront page for products with the biggest discounts, sorted by amount saved in Egyptian pounds.
+- [x] Add a dedicated storefront page for products with the biggest discounts, sorted by amount saved in Egyptian pounds.

@@ -15,6 +15,6 @@ describe("discount ranking", () => {
       "higher-saving",
       "higher-percent",
     ]);
-    expect(getDiscountAmount(products[0]!)).toBe(30);
+    expect(getDiscountAmount(products[0])).toBe(30);
   });
 });
