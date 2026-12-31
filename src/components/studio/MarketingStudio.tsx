@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Copy, Download, Facebook, RefreshCw, Search, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Copy, Download, Facebook, RefreshCw, Search, Share2, Shuffle, Video, X } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,8 +8,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { CATEGORIES } from "@/lib/categories";
+import { buildProductVideoCaption, chooseRandomVideoProduct } from "@/lib/marketing-video";
 import { toast } from "sonner";
 import { buildCaption, renderAd, type AdItem, type AdTemplate, type AdContact } from "./adRenderer";
+import { createProductVideo } from "./videoRenderer";
 
 interface P { id: string; name: string; price: number; original_price: number | null; image_url: string | null; category: string | null }
 
@@ -41,13 +43,22 @@ export function MarketingStudio() {
     cash: "01070873294", siteUrl: "https://khyr-zman-mart.lovable.app",
   });
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const videoCanvasRef = useRef<HTMLCanvasElement>(null);
   const [caption, setCaption] = useState("");
+  const [videoProduct, setVideoProduct] = useState<P | null>(null);
+  const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const [videoBlob, setVideoBlob] = useState<Blob | null>(null);
+  const [creatingVideo, setCreatingVideo] = useState(false);
 
   const load = async () => {
     const { data, error } = await supabase.rpc("get_catalog_products");
     if (error) return toast.error("تعذر تحميل المنتجات");
     const list = ((data ?? []) as P[]).sort((a, b) => a.name.localeCompare(b.name));
     setProducts(list);
+    setVideoProduct((current) => {
+      const refreshed = current ? list.find((product) => product.id === current.id && product.image_url) : null;
+      return refreshed ?? chooseRandomVideoProduct(list);
+    });
     // refresh prices/images of already selected items
     setItems((prev) => prev.map((it) => {
       const p = list.find((x) => x.id === it.id);
@@ -55,6 +66,7 @@ export function MarketingStudio() {
     }));
   };
   useEffect(() => { load(); }, []);
+  useEffect(() => () => { if (videoUrl) URL.revokeObjectURL(videoUrl); }, [videoUrl]);
 
   const tpl = TEMPLATES.find((t) => t.value === template)!;
   const filtered = useMemo(() => products.filter((p) =>
@@ -141,6 +153,78 @@ export function MarketingStudio() {
       }
     } catch {
       toast.error("تعذر تجهيز الإعلان للمشاركة");
+    }
+  };
+  const videoCaption = useMemo(() => videoProduct ? buildProductVideoCaption(videoProduct, contact) : "", [videoProduct, contact]);
+  const chooseVideoProduct = () => {
+    const selected = chooseRandomVideoProduct(products);
+    if (!selected) return toast.error("مفيش منتجات عليها صور صالحة لعمل فيديو");
+    setVideoProduct(selected);
+    setVideoBlob(null);
+    setVideoUrl(null);
+  };
+  const generateVideo = async () => {
+    if (!videoProduct?.image_url) return toast.error("اختار منتج له صورة الأول");
+    const canvas = videoCanvasRef.current;
+    if (!canvas) return toast.error("تعذر تجهيز مساحة الفيديو");
+    setCreatingVideo(true);
+    setVideoBlob(null);
+    setVideoUrl(null);
+    try {
+      const blob = await createProductVideo(canvas, {
+        product: {
+          name: videoProduct.name,
+          price: String(Number(videoProduct.price)),
+          oldPrice: videoProduct.original_price && Number(videoProduct.original_price) > Number(videoProduct.price)
+            ? String(Number(videoProduct.original_price))
+            : "",
+          imageUrl: videoProduct.image_url,
+        },
+        brand,
+        tagline,
+        contact,
+      });
+      setVideoBlob(blob);
+      setVideoUrl(URL.createObjectURL(blob));
+      toast.success("الفيديو جاهز للمعاينة والتنزيل 🎬");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "تعذر إنشاء الفيديو في هذا المتصفح");
+    } finally {
+      setCreatingVideo(false);
+    }
+  };
+  const downloadVideo = () => {
+    if (!videoUrl || !videoBlob) return toast.error("أنشئ الفيديو الأول");
+    const extension = videoBlob.type.includes("mp4") ? "mp4" : "webm";
+    const anchor = document.createElement("a");
+    anchor.href = videoUrl;
+    anchor.download = `khair-zaman-${videoProduct?.id ?? "product"}-${Date.now()}.${extension}`;
+    anchor.click();
+    toast.success("بدأ تنزيل الفيديو");
+  };
+  const shareVideo = async () => {
+    if (!videoBlob || !videoProduct) return toast.error("أنشئ الفيديو الأول");
+    const extension = videoBlob.type.includes("mp4") ? "mp4" : "webm";
+    const file = new File([videoBlob], `khair-zaman-${videoProduct.id}.${extension}`, { type: videoBlob.type });
+    if (navigator.share && navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: `منتج من ${brand}`, text: videoCaption });
+        return;
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+      }
+    }
+    downloadVideo();
+    window.open(
+      `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(contact.siteUrl)}&quote=${encodeURIComponent(videoCaption)}`,
+      "_blank",
+      "noopener,noreferrer",
+    );
+    try {
+      await navigator.clipboard.writeText(videoCaption);
+      toast.success("الفيديو اتنزّل والنص اتنسخ؛ ارفعه في منشور فيسبوك");
+    } catch {
+      toast.success("الفيديو اتنزّل؛ انسخ النص وارفعه في منشور فيسبوك");
     }
   };
 
@@ -264,6 +348,60 @@ export function MarketingStudio() {
           <h3 className="font-bold">5. نص المنشور</h3>
           <Textarea value={caption} onChange={(e) => setCaption(e.target.value)} rows={10} />
           <Button variant="secondary" className="w-full" onClick={copy}><Copy className="ms-1 h-4 w-4" /> نسخ المنشور</Button>
+        </Card>
+        <Card className="space-y-3 p-4">
+          <div className="flex items-center gap-2">
+            <Video className="h-5 w-5 text-primary" />
+            <h3 className="font-bold">6. فيديو منتج عشوائي</h3>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            فيديو رأسي متحرك من صورة وسعر المنتج المسجلين؛ راجع السعر قبل تنزيله، ثم شاركه بنفسك على فيسبوك.
+          </p>
+          {videoProduct ? (
+            <div className="rounded-lg border bg-muted/40 p-3 text-sm">
+              <div className="font-bold">{videoProduct.name}</div>
+              <div className="text-primary">{Number(videoProduct.price)} ج.م</div>
+            </div>
+          ) : (
+            <p className="rounded-lg border border-dashed p-3 text-sm text-muted-foreground">جاري تحميل منتجات المتجر ذات الصور...</p>
+          )}
+          <div className="grid grid-cols-2 gap-2">
+            <Button type="button" variant="outline" onClick={chooseVideoProduct} disabled={!products.some((product) => product.image_url)}>
+              <Shuffle className="ms-1 h-4 w-4" /> منتج عشوائي
+            </Button>
+            <Button type="button" onClick={generateVideo} disabled={!videoProduct?.image_url || creatingVideo}>
+              <Video className="ms-1 h-4 w-4" /> {creatingVideo ? "جاري إنشاء الفيديو..." : "إنشاء الفيديو"}
+            </Button>
+          </div>
+          <canvas ref={videoCanvasRef} aria-hidden="true" className="pointer-events-none absolute -left-[10000px] size-px opacity-0" />
+          {videoUrl && (
+            <>
+              <video
+                key={videoUrl}
+                src={videoUrl}
+                controls
+                playsInline
+                preload="none"
+                poster={videoProduct?.image_url ?? undefined}
+                className="mx-auto block max-h-[70vh] w-full max-w-sm rounded-lg border bg-black"
+              />
+              <div className="grid grid-cols-2 gap-2">
+                <Button type="button" variant="outline" onClick={downloadVideo}>
+                  <Download className="ms-1 h-4 w-4" /> تنزيل الفيديو
+                </Button>
+                <Button type="button" variant="secondary" onClick={shareVideo}>
+                  <Share2 className="ms-1 h-4 w-4" /> مشاركة يدوية
+                </Button>
+              </div>
+              <Textarea aria-label="نص منشور الفيديو" readOnly value={videoCaption} rows={4} />
+              <Button type="button" variant="ghost" className="w-full" onClick={async () => {
+                try { await navigator.clipboard.writeText(videoCaption); toast.success("تم نسخ نص الفيديو"); }
+                catch { toast.error("تعذر النسخ؛ يمكنك تحديد النص ونسخه يدويًا"); }
+              }}>
+                <Copy className="ms-1 h-4 w-4" /> نسخ نص الفيديو
+              </Button>
+            </>
+          )}
         </Card>
       </div>
     </div>
